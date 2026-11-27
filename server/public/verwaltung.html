@@ -131,8 +131,14 @@ table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-
     return t;
   }
   function rosterList(f) {
-    var lines = $('roster').value.split(/\n/), out = [], seen = {};
-    for (var i = 0; i < lines.length; i++) { var t = cleanLine(lines[i]); if (!t) continue; t = fmtName(t, f).slice(0, 24); if (!seen[t.toLowerCase()]) { seen[t.toLowerCase()] = 1; out.push(t); } }
+    var lines = $('roster').value.split(/\n/), out = [], seen = {}, full = [], cnt = {}, i, t;
+    for (i = 0; i < lines.length; i++) { t = cleanLine(lines[i]); if (t) { full.push(t); var fn = t.split(' ')[0].toLowerCase(); cnt[fn] = (cnt[fn] || 0) + 1; } }
+    for (i = 0; i < full.length; i++) {
+      // „nur Vorname“: bei gleichen Vornamen automatisch mit Anfangsbuchstaben (Michael A., Michael G.)
+      var ff = f === 'first' && cnt[full[i].split(' ')[0].toLowerCase()] > 1 ? 'short' : f;
+      t = fmtName(full[i], ff).slice(0, 24);
+      if (!seen[t.toLowerCase()]) { seen[t.toLowerCase()] = 1; out.push(t); }
+    }
     return out;
   }
   var rfmt = 'keep';
