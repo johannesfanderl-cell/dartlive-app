@@ -64,15 +64,18 @@ input.q { width: 100%; max-width: 360px; padding: 10px 12px; border-radius: 8px;
     got = 0;
     get('/api/matches', function (d) { if (d) matches = d.matches || []; if (++got === 2) render(); });
     get('/api/results', function (d) { if (d) results = d.results || []; if (++got === 2) render(); });
+    get('/api/state', function (d) { if (d && d.roster) { roster = d.roster; if (got >= 2) render(); } });
   }
   function wait() { get('/api/wait?v=' + version, function (d) { if (d) { if (d.v !== version) { version = d.v; load(); } setTimeout(wait, 100); } else setTimeout(wait, 3000); }); }
   function tile(a, b, c) { return '<div class="tile"><small>' + esc(a) + '</small><b>' + b + '</b><span>' + (c || '&nbsp;') + '</span></div>'; }
   function same(a, b) { return String(a).toLowerCase() === String(b).toLowerCase(); }
   function inTeam(m, p, name) { return m.doubles ? String(p.name).split(/\s*[\/&+]\s*/).some(function (x) { return same(x, name); }) : same(p.name, name); }
 
+  var roster = [];
   function allNames() {
-    var att = M.attendance(matches, results, 0), out = [];
-    for (var i = 0; i < att.length; i++) out.push(att[i].name);
+    var att = M.attendance(matches, results, 0), out = [], seen = {}, i;
+    for (i = 0; i < att.length; i++) { out.push(att[i].name); seen[att[i].name.toLowerCase()] = 1; }
+    for (i = 0; i < roster.length; i++) if (!seen[roster[i].toLowerCase()]) out.push(roster[i]);
     return out;
   }
 

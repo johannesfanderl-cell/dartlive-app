@@ -43,6 +43,16 @@ table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-
     <button class="btn" id="rsave">Spielerliste speichern</button>
     <div class="msg" id="m5"></div>
   </div>
+  <div class="card">
+    <p class="note"><b>Statistik der Vereinsspieler</b> – antippen öffnet das Spielerprofil (X01-Statistik, Training, Trainingsbeteiligung, Challenge):</p>
+    <div id="rlinks" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+  </div>
+  <div class="card" id="mergecard" style="display:none">
+    <p class="note"><b>Alte Namen zusammenführen:</b> Diese Namen stehen in Spielen oder Trainings, sind aber kein Vereinsspieler (z. B. früher nur „Philipp“ getippt).
+      Wähle den passenden Vereinsspieler – dann zählen alle alten Spiele und Trainings in seiner Statistik. Gäste einfach so lassen.</p>
+    <table id="mergetab"></table>
+    <div class="msg" id="m6"></div>
+  </div>
   <h3>Datensicherung</h3>
   <div class="card">
     <p class="note">Sichert alles: Spielstände, Turnier/Spieltag, Statistik, Trainings-Bestenliste, Vereinsliga, Strichliste und Anmeldelisten – in einer Datei.</p>
@@ -148,8 +158,50 @@ table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-
       var r = d.roster || [];
       if (document.activeElement !== $('roster')) $('roster').value = r.join('\n');
       $('rcount').innerHTML = r.length ? '<b>' + r.length + ' Spieler</b> gespeichert.' : 'Noch keine Vereinsspieler gespeichert.';
+      var lk = '';
+      for (var i = 0; i < r.length; i++) lk += '<a href="/profil?name=' + encodeURIComponent(r[i]) + '" style="padding:8px 12px;border-radius:18px;background:#10377f;border:1px solid #3f6fbf;color:#fff;text-decoration:none">' + esc(r[i]) + ' →</a>';
+      $('rlinks').innerHTML = lk || '<span class="note">Erst die Spielerliste speichern.</span>';
+      loadMerge(r);
     });
   }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  // Namen aus Spielen/Trainings, die (noch) keinem Vereinsspieler entsprechen
+  function loadMerge(roster) {
+    var got = 0, ms = [], rs = [];
+    function done() {
+      if (++got < 2) return;
+      var inR = {}, cnt = {}, disp = {}, i;
+      roster.forEach(function (n) { inR[n.toLowerCase()] = 1; });
+      function add(n) { n = String(n || ''); if (!n || n.indexOf('/') >= 0) return; var k = n.toLowerCase(); if (inR[k]) return; cnt[k] = (cnt[k] || 0) + 1; disp[k] = n; }
+      ms.forEach(function (m) { (m.players || []).forEach(function (p) { add(p.name); }); });
+      rs.forEach(function (r) { add(r.name); });
+      var keys = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; });
+      if (!keys.length || !roster.length) { $('mergecard').style.display = 'none'; return; }
+      var h = '';
+      for (i = 0; i < keys.length; i++) {
+        var nm = disp[keys[i]], first = nm.split(' ')[0].toLowerCase(), opts = '<option value="">– Vereinsspieler wählen –</option>';
+        for (var j = 0; j < roster.length; j++) {
+          var sel = roster[j].toLowerCase().indexOf(first) === 0 && roster.filter(function (x) { return x.toLowerCase().indexOf(first) === 0; }).length === 1;
+          opts += '<option' + (sel ? ' selected' : '') + '>' + esc(roster[j]) + '</option>';
+        }
+        h += '<tr><td><b>' + esc(nm) + '</b><br><span class="note">' + cnt[keys[i]] + '× gespielt</span></td><td><select data-from="' + esc(nm) + '" style="font-size:15px;padding:6px;max-width:170px">' + opts + '</select></td><td class="r"><button class="btn sec" data-merge="' + esc(nm) + '" style="width:auto;margin:0;padding:8px 10px">Zusammen­führen</button></td></tr>';
+      }
+      $('mergetab').innerHTML = h; $('mergecard').style.display = '';
+    }
+    req('GET', '/api/matches', null, function (e, d) { ms = (d && d.matches) || []; done(); });
+    req('GET', '/api/results', null, function (e, d) { rs = (d && d.results) || []; done(); });
+  }
+  $('mergetab').onclick = function (ev) {
+    var from = ev.target.getAttribute && ev.target.getAttribute('data-merge'); if (!from) return;
+    var sels = $('mergetab').getElementsByTagName('select'), to = '';
+    for (var i = 0; i < sels.length; i++) if (sels[i].getAttribute('data-from') === from) to = sels[i].value;
+    if (!to) return msg('m6', 'Bitte zuerst den Vereinsspieler wählen.');
+    if (!confirm('Alle Spiele und Trainings von „' + from + '“ auf „' + to + '“ übertragen?')) return;
+    req('POST', '/api/rename', JSON.stringify({ from: from, to: to }), function (e, d) {
+      if (e || !d || !d.ok) return msg('m6', e || 'Hat nicht geklappt');
+      msg('m6', '„' + from + '“ → „' + to + '“: ' + d.matches + ' Spiele, ' + d.results + ' Trainings übertragen ✔', true); loadRoster();
+    });
+  };
   $('rfmt').onclick = function (ev) {
     var f = ev.target.getAttribute && ev.target.getAttribute('data-fmt'); if (!f) return;
     var l = rosterList(f); $('roster').value = l.join('\n');

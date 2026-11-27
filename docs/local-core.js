@@ -840,6 +840,11 @@ __mods.tournament = __mods.tournament.exports;
 'use strict';
 const TN = require('./tournament');
 
+// Vereinsspieler TV Riedenburg (Stand nuLiga 11/2026) – wird einmalig übernommen, solange noch keine Liste gespeichert ist
+const ROSTER_START = ['Michael Amann', 'Philipp Amann', 'Nancy Anders', 'Pascal Bodecker', 'Stefan Bodecker', 'Felix Deufel', 'Christian Donauer',
+  'Johannes Fanderl', 'Georg Gabler', 'Michael Gabler', 'Daniel Götz', 'Andreas Meier', 'Raphael Müller', 'Sebastian Pfaller', 'Benjamin Schels',
+  'Simon Schels', 'Tobias Schindler', 'Christian Schmid', 'Patrick Schmid', 'Birgit Schneider', 'Jens Schulze', 'Michael Wittmann'];
+
 // Erweiterungen: name -> { empty(), act(daten, anfrage, ctx) }
 const EXT = {};
 
@@ -861,6 +866,7 @@ function createCore(storage) {
   let results = storage.load('results'); if (!Array.isArray(results)) results = [];
   // Weitere Daten (Getränke, Anmeldelisten, Vereinsliga …) in einem gemeinsamen Speicher
   let extra = storage.load('extra'); if (!extra || typeof extra !== 'object' || Array.isArray(extra)) extra = {};
+  if (!state.rosterInit) { if (!state.roster.length) state.roster = ROSTER_START.slice(); state.rosterInit = 1; mergeNames(); storage.save('live', state); }
 
   const listeners = [];
   function save() { storage.save('live', state); }
@@ -875,11 +881,14 @@ function createCore(storage) {
   }
   function restore(b) {
     if (!b || b.app !== 'Dart Live' || !b.live || !b.live.boards) throw new Error('Das ist keine Dart-Live-Sicherung');
-    const v = state.v;
+    const v = state.v, oldRoster = state.roster || [];
     state = b.live; state.v = Math.max(v, state.v || 0);
+    if (!Array.isArray(state.roster) || !state.roster.length) state.roster = oldRoster; // ältere Sicherung ohne Spielerliste: Liste behalten
+    state.rosterInit = 1;
     if (!Array.isArray(state.names)) state.names = [];
     if (!Array.isArray(state.roster)) state.roster = [];
     if (!Array.isArray(state.recent)) state.recent = state.names.slice(0, 40);
+    mergeNames();
     for (let i = 1; i <= BOARDS; i++) if (!state.boards[i]) state.boards[i] = { status: 'idle' };
     archive = Array.isArray(b.matches) ? b.matches : [];
     results = Array.isArray(b.results) ? b.results : [];
@@ -1101,6 +1110,27 @@ function createCore(storage) {
     }
 
     if (method === 'DELETE' && p === '/api/names') { state.recent = []; mergeNames(); changed(); save(); return ok({ ok: true }); }
+
+    // Namen zusammenführen: alte Schreibweise (z. B. „Philipp“) in allen Spielen und Trainings umbenennen
+    if (method === 'POST' && p === '/api/rename') {
+      const q = parse(body) || {};
+      const from = cleanName(q.from), to = cleanName(q.to);
+      if (!from || !to) return bad('Bitte alten und neuen Namen angeben');
+      const lf = from.toLowerCase(); let nm = 0, nr = 0;
+      archive.forEach(function (mm) {
+        (mm.players || []).forEach(function (pl) {
+          if (String(pl.name).toLowerCase() === lf) { pl.name = to; nm++; }
+          else if (mm.doubles && String(pl.name).indexOf('/') >= 0) {
+            const parts = String(pl.name).split(/\s*\/\s*/), np = parts.map(function (x) { return x.toLowerCase() === lf ? to : x; });
+            if (np.join() !== parts.join()) { pl.name = np.join(' / '); nm++; }
+          }
+        });
+      });
+      results.forEach(function (r) { if (String(r.name).toLowerCase() === lf) { r.name = to; nr++; } });
+      state.recent = state.recent.map(function (n) { return n.toLowerCase() === lf ? to : n; });
+      mergeNames(); saveArchive(); saveResults(); changed(); save();
+      return ok({ ok: true, matches: nm, results: nr });
+    }
 
     // Vereins-Spielerliste (z. B. aus nuLiga): erscheint überall als Namensvorschlag
     if (method === 'PUT' && p === '/api/roster') {
