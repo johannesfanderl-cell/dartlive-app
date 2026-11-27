@@ -1191,7 +1191,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     if (setup.players.length < MAXP) {
       h += '<div class="addrow"><input id="newp" maxlength="24" placeholder="Name eingeben" autocomplete="off"><button data-a="add">+</button></div>';
       var ch = '';
-      for (var j = 0; j < names.length && j < 30; j++) if (setup.players.indexOf(names[j]) < 0) ch += '<button data-pick="' + esc(names[j]) + '">' + esc(names[j]) + '</button>';
+      for (var j = 0; j < names.length && j < 60; j++) if (setup.players.indexOf(names[j]) < 0) ch += '<button data-pick="' + esc(names[j]) + '">' + esc(names[j]) + '</button>';
       if (ch) h += '<div class="chips">' + ch + '</div>';
     }
     if (setup.game === 'killer') h += '<p class="note">Jeder wirft seine Zahl mit der schwachen Hand und trägt sie neben dem Namen ein (1–20, jede Zahl nur einmal).</p>';

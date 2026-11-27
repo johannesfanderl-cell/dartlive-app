@@ -460,7 +460,7 @@ input { font-family: inherit; }
     if (setup.np < 4) h += '<div class="row"><label></label><button data-a="addpl" style="font-size:1rem;padding:.4rem .9rem;background:#10377f;border:.1rem solid #3f6fbf;border-radius:.4rem">+ Spieler hinzufügen (bis 4)</button></div>';
     if (names.length) {
       h += '<div class="chips">';
-      for (var i = 0; i < names.length && i < 24; i++) h += '<button data-name="' + esc(names[i]) + '">' + esc(names[i]) + '</button>';
+      for (var i = 0; i < names.length && i < 60; i++) h += '<button data-name="' + esc(names[i]) + '">' + esc(names[i]) + '</button>';
       h += '</div>';
     }
     h += '<div class="row"><label>Punkte</label><div class="seg">' +

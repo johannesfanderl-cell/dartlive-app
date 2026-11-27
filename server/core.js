@@ -18,6 +18,8 @@ function createCore(storage) {
   let state = emptyState();
   const s = storage.load('live');
   if (s && s.boards) { state = s; for (let i = 1; i <= BOARDS; i++) if (!state.boards[i]) state.boards[i] = { status: 'idle' }; if (!Array.isArray(state.names)) state.names = []; }
+  if (!Array.isArray(state.roster)) state.roster = [];
+  if (!Array.isArray(state.recent)) state.recent = state.names.filter(function (n) { return state.roster.indexOf(n) < 0; }).slice(0, 40);
   let archive = storage.load('matches'); if (!Array.isArray(archive)) archive = [];
   let results = storage.load('results'); if (!Array.isArray(results)) results = [];
   // Weitere Daten (Getränke, Anmeldelisten, Vereinsliga …) in einem gemeinsamen Speicher
@@ -39,6 +41,8 @@ function createCore(storage) {
     const v = state.v;
     state = b.live; state.v = Math.max(v, state.v || 0);
     if (!Array.isArray(state.names)) state.names = [];
+    if (!Array.isArray(state.roster)) state.roster = [];
+    if (!Array.isArray(state.recent)) state.recent = state.names.slice(0, 40);
     for (let i = 1; i <= BOARDS; i++) if (!state.boards[i]) state.boards[i] = { status: 'idle' };
     archive = Array.isArray(b.matches) ? b.matches : [];
     results = Array.isArray(b.results) ? b.results : [];
@@ -137,6 +141,15 @@ function createCore(storage) {
   function parse(txt) { try { return JSON.parse(txt); } catch (e) { return undefined; } }
 
   // Bearbeitet eine API-Anfrage (ohne /api/wait – das Warten regelt der Aufrufer)
+  // Namensvorschläge: zuletzt gespielte zuerst, dann alle Vereinsspieler (alphabetisch)
+  function mergeNames() {
+    const seen = {}, out = [];
+    function add(n) { if (n && !seen[n.toLowerCase()]) { seen[n.toLowerCase()] = 1; out.push(n); } }
+    (state.recent || []).slice(0, 40).forEach(add);
+    (state.roster || []).slice().sort(function (a, b) { return a.localeCompare(b, 'de'); }).forEach(add);
+    state.names = out;
+  }
+
   function handle(method, p, body) {
     if (method === 'GET' && (p === '/api/state' || p === '/api/wait')) return ok(state);
 
@@ -148,7 +161,8 @@ function createCore(storage) {
         b.players.forEach(function (pl) {
           pl.name = cleanName(pl.name);
           if ((b.status === 'play' || b.status === 'training') && pl.name && pl.name.indexOf(' / ') < 0) {
-            state.names = [pl.name].concat(state.names.filter(function (n) { return n.toLowerCase() !== pl.name.toLowerCase(); })).slice(0, 40);
+            state.recent = [pl.name].concat(state.recent.filter(function (n) { return n.toLowerCase() !== pl.name.toLowerCase(); })).slice(0, 40);
+            mergeNames();
           }
         });
       }
@@ -249,7 +263,18 @@ function createCore(storage) {
       return ok(out || { ok: true, data: cur });
     }
 
-    if (method === 'DELETE' && p === '/api/names') { state.names = []; changed(); save(); return ok({ ok: true }); }
+    if (method === 'DELETE' && p === '/api/names') { state.recent = []; mergeNames(); changed(); save(); return ok({ ok: true }); }
+
+    // Vereins-Spielerliste (z. B. aus nuLiga): erscheint überall als Namensvorschlag
+    if (method === 'PUT' && p === '/api/roster') {
+      const q = parse(body);
+      if (!q || !Array.isArray(q.names)) return bad('Ungültige Daten');
+      const seen = {}, list = [];
+      q.names.forEach(function (n) { n = cleanName(n); if (n && !seen[n.toLowerCase()]) { seen[n.toLowerCase()] = 1; list.push(n); } });
+      state.roster = list.slice(0, 200);
+      mergeNames(); changed(); save();
+      return ok({ ok: true, count: state.roster.length });
+    }
 
     return { code: 404, json: { error: 'Nicht gefunden' } };
   }

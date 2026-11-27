@@ -27,6 +27,22 @@ table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-
 <body>
 <div id="top"><b><img src="/logo.png" alt="" onerror="this.style.display='none'" style="height:1.7em;vertical-align:middle;margin:-.35em .5em -.3em 0">Verwaltung</b><a href="/">Start</a></div>
 <div id="main">
+  <h3>Vereinsspieler</h3>
+  <div class="card">
+    <p class="note">Diese Namen erscheinen an Tablets, im Training, bei Turnier, Liga, Vereinsliga und Strichliste zum Antippen – so gibt es keine Tippfehler und die Statistik bleibt sauber.
+      <b>Eine Zeile pro Spieler.</b> Du kannst die Liste aus nuLiga (Mannschaftsmeldung) einfach hineinkopieren: Nummern, Pass-Nr. und weitere Spalten werden entfernt, „Nachname, Vorname“ wird umgedreht.</p>
+    <div id="rcount" class="note"></div>
+    <textarea id="roster" rows="10" style="width:100%;font-size:16px;padding:10px;border-radius:8px;border:2px solid #3f6fbf;background:#0b2d6b;color:#fff" placeholder="Philipp Amann&#10;Nancy …"></textarea>
+    <p class="note" style="margin-top:8px">Namen anzeigen als:</p>
+    <div id="rfmt" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+      <button class="btn sec" data-fmt="full" style="width:auto;margin:0;padding:8px 12px">Vorname Nachname</button>
+      <button class="btn sec" data-fmt="short" style="width:auto;margin:0;padding:8px 12px">Vorname N.</button>
+      <button class="btn sec" data-fmt="first" style="width:auto;margin:0;padding:8px 12px">nur Vorname</button>
+    </div>
+    <p class="note">Tipp: So schreiben, wie bisher an den Tablets gespielt wurde (z. B. „Philipp“) – sonst zählt die Statistik alte und neue Spiele getrennt.</p>
+    <button class="btn" id="rsave">Spielerliste speichern</button>
+    <div class="msg" id="m5"></div>
+  </div>
   <h3>Datensicherung</h3>
   <div class="card">
     <p class="note">Sichert alles: Spielstände, Turnier/Spieltag, Statistik, Trainings-Bestenliste, Vereinsliga, Strichliste und Anmeldelisten – in einer Datei.</p>
@@ -36,7 +52,7 @@ table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-
   </div>
   <div class="card">
     <p class="note"><b>Sicherung einspielen:</b> Ersetzt alle Daten auf diesem Gerät bzw. Server durch die Daten aus der Datei.</p>
-    <input type="file" id="file" accept=".json,application/json" style="display:none">
+    <input type="file" id="file" style="display:none">
     <button class="btn warn" id="up">Sicherung einspielen …</button>
     <div class="msg" id="m2"></div>
   </div>
@@ -98,6 +114,51 @@ table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-
     var h = Math.floor(d.uptime / 3600), m = Math.floor(d.uptime % 3600 / 60);
     $('piinfo').innerHTML = 'Läuft seit ' + h + ' Std. ' + m + ' Min. · Uhrzeit am Server: ' + new Date(d.time).toLocaleString('de-DE');
   });
+  // ---- Vereinsspieler
+  function cleanLine(l) {
+    // erste Spalte mit Buchstaben nehmen (nuLiga: Nr. | Name | Pass-Nr. …)
+    var cols = l.split(/\t|;|\s{3,}/), t = '';
+    for (var i = 0; i < cols.length; i++) if (/[A-Za-zÄÖÜäöüß]/.test(cols[i])) { t = cols[i]; break; }
+    t = t.replace(/\([^)]*\)/g, ' ').replace(/[0-9#*]+/g, ' ').replace(/\s+/g, ' ').replace(/^[\s.,:\-–]+|[\s.,:\-–]+$/g, '');
+    var m = /^([^,]+),\s*(.+)$/.exec(t);
+    if (m) t = m[2] + ' ' + m[1];
+    return t.replace(/^\s+|\s+$/g, '');
+  }
+  function fmtName(t, f) {
+    var w = t.split(' ');
+    if (f === 'first' || w.length < 2) return w[0];
+    if (f === 'short') return w[0] + ' ' + w[w.length - 1].charAt(0) + '.';
+    return t;
+  }
+  function rosterList(f) {
+    var lines = $('roster').value.split(/\n/), out = [], seen = {};
+    for (var i = 0; i < lines.length; i++) { var t = cleanLine(lines[i]); if (!t) continue; t = fmtName(t, f).slice(0, 24); if (!seen[t.toLowerCase()]) { seen[t.toLowerCase()] = 1; out.push(t); } }
+    return out;
+  }
+  var rfmt = 'keep';
+  function loadRoster() {
+    req('GET', '/api/state', null, function (e, d) {
+      if (e || !d) return;
+      var r = d.roster || [];
+      if (document.activeElement !== $('roster')) $('roster').value = r.join('\n');
+      $('rcount').innerHTML = r.length ? '<b>' + r.length + ' Spieler</b> gespeichert.' : 'Noch keine Vereinsspieler gespeichert.';
+    });
+  }
+  $('rfmt').onclick = function (ev) {
+    var f = ev.target.getAttribute && ev.target.getAttribute('data-fmt'); if (!f) return;
+    var l = rosterList(f); $('roster').value = l.join('\n');
+    msg('m5', 'Umgestellt – prüfen und dann „Spielerliste speichern“.', true);
+  };
+  $('rsave').onclick = function () {
+    var l = rosterList('keep');
+    req('PUT', '/api/roster', JSON.stringify({ names: l }), function (e, d) {
+      if (e || !d || !d.ok) return msg('m5', (d && d.error) || 'Speichern hat nicht geklappt');
+      $('roster').value = l.join('\n');
+      msg('m5', d.count + ' Spieler gespeichert ✔', true); loadRoster();
+    });
+  };
+  loadRoster();
+
   // ---- Programm aktualisieren
   function showVersion() {
     req('GET', '/api/update/version', null, function (e, d) {
