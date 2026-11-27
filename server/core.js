@@ -3,11 +3,6 @@
 'use strict';
 const TN = require('./tournament');
 
-// Vereinsspieler TV Riedenburg (Stand nuLiga 11/2026) – wird einmalig übernommen, solange noch keine Liste gespeichert ist
-const ROSTER_START = ['Michael Amann', 'Philipp Amann', 'Nancy Anders', 'Pascal Bodecker', 'Stefan Bodecker', 'Felix Deufel', 'Christian Donauer',
-  'Johannes Fanderl', 'Georg Gabler', 'Michael Gabler', 'Daniel Götz', 'Andreas Meier', 'Raphael Müller', 'Sebastian Pfaller', 'Benjamin Schels',
-  'Simon Schels', 'Tobias Schindler', 'Christian Schmid', 'Patrick Schmid', 'Birgit Schneider', 'Jens Schulze', 'Michael Wittmann'];
-
 // Erweiterungen: name -> { empty(), act(daten, anfrage, ctx) }
 const EXT = {};
 
@@ -29,7 +24,6 @@ function createCore(storage) {
   let results = storage.load('results'); if (!Array.isArray(results)) results = [];
   // Weitere Daten (Getränke, Anmeldelisten, Vereinsliga …) in einem gemeinsamen Speicher
   let extra = storage.load('extra'); if (!extra || typeof extra !== 'object' || Array.isArray(extra)) extra = {};
-  if (!state.rosterInit) { if (!state.roster.length) state.roster = ROSTER_START.slice(); state.rosterInit = 1; mergeNames(); storage.save('live', state); }
 
   const listeners = [];
   function save() { storage.save('live', state); }
