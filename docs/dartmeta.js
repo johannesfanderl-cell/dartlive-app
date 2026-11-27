@@ -10,7 +10,7 @@
     bermuda: ['Bermuda', 'max', 'Pkt.'], ladder: ['121-Checkout-Leiter', 'max', 'Check'], doubles: ['Doppel-Training', 'max', '%'],
     scoring: ['Triple-Training', 'max', '%'], bull500: ['Bull 500', 'min', 'Darts'], catch40: ['Catch 40', 'max', 'Pkt.'],
     twodart: ['2-Dart-Finishes', 'max', 'Pkt.'], randcheck: ['Zufalls-Checkouts', 'max', 'Pkt.'], beat: ['Beat the Score', 'sum', 'Siege'],
-    flow: ['Darts Flow', 'max', 'Treffer'], gotcha: ['Gotcha', 'sum', 'Siege'], c201: ['201 Challenge', 'max', 'Ziel']
+    flow: ['Darts Flow', 'max', 'Treffer'], gotcha: ['Gotcha', 'sum', 'Siege'], c201: ['201 Challenge', 'max', 'Ziel'], mauer: ['Mauerbrecher', 'max', 'Pkt.']
   };
   M.name = function (g) { return M.GAMES[g] ? M.GAMES[g][0] : g; };
   M.mode = function (g) { return M.GAMES[g] ? M.GAMES[g][1] : 'max'; };

@@ -27,6 +27,7 @@ return html;
 // Training = Startseite der Web-App, dazu das X01-Spiel (Tablet-Eingabe) als spiel.html
 fs.writeFileSync(path.join(out, 'index.html'), page('training.html', 'Dart Training'));
 fs.writeFileSync(path.join(out, 'spiel.html'), page('tablet.html', 'Dart Training'));
+fs.writeFileSync(path.join(out, 'mauer.html'), page('mauer.html', 'Dart Training'));
 for (const f of ['local-core.js', 'icon.svg', 'logo.png', 'dartmeta.js']) fs.copyFileSync(path.join(pub, f), path.join(out, f));
 for (const f of ['icon-180.png', 'icon-512.png']) if (fs.existsSync(path.join(__dirname, 'pwa-icons', f))) fs.copyFileSync(path.join(__dirname, 'pwa-icons', f), path.join(out, f));
 
@@ -38,7 +39,7 @@ fs.writeFileSync(path.join(out, 'manifest.webmanifest'), JSON.stringify({
 
 // Service Worker: alles zwischenspeichern, damit die App ohne Internet startet. Neue Version = neuer Cache-Name.
 fs.writeFileSync(path.join(out, 'sw.js'), `var C = 'dart-training-${ver}';
-var FILES = ['./', 'index.html', 'spiel.html', 'local-core.js', 'icon.svg', 'logo.png', 'dartmeta.js', 'icon-180.png', 'icon-512.png', 'manifest.webmanifest'];
+var FILES = ['./', 'index.html', 'spiel.html', 'mauer.html', 'local-core.js', 'icon.svg', 'logo.png', 'dartmeta.js', 'icon-180.png', 'icon-512.png', 'manifest.webmanifest'];
 self.addEventListener('install', function (e) { self.skipWaiting(); e.waitUntil(caches.open(C).then(function (c) { return c.addAll(FILES); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n !== C; }).map(function (n) { return caches.delete(n); })); }).then(function () { return self.clients.claim(); })); });
 self.addEventListener('fetch', function (e) {

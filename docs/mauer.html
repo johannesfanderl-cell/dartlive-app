@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<script>window.DART_PWA = true;</script>
+<script src="local-core.js"></script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dart Training">
+<script src="dartmeta.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Mauerbrecher – Dart Live</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body { background: #071d47; color: #fff; font-family: Arial, Helvetica, sans-serif; overflow: hidden; user-select: none; -webkit-user-select: none; }
+button { font-family: inherit; color: inherit; border: 0; cursor: pointer; }
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+#top { display: flex; align-items: center; justify-content: space-between; padding: .45rem .8rem; background: #0b2d6b; border-bottom: .12rem solid #fff; flex: 0 0 auto; }
+#top b { font-size: 1.05rem; letter-spacing: .08em; text-transform: uppercase; }
+#top a { color: #b7d3ff; font-size: .9rem; text-decoration: none; }
+#main { flex: 1 1 auto; display: flex; flex-direction: column; padding: .45rem; min-height: 0; }
+/* Kopfzeile Spiel */
+.stats { display: flex; gap: .35rem; flex: 0 0 auto; }
+.stats div { flex: 1 1 0; background: #0b2d6b; border: .1rem solid #3f6fbf; border-radius: .45rem; padding: .25rem .45rem; }
+.stats small { display: block; font-size: .65rem; color: #b7d3ff; text-transform: uppercase; letter-spacing: .05em; }
+.stats b { font-size: 1.35rem; }
+.stats .gold { color: #ffd34d; } .stats .hot { color: #ff7a7a; }
+.stats button { flex: 0 0 3rem; background: #10377f; border: .1rem solid #3f6fbf; border-radius: .45rem; font-size: 1.3rem; }
+/* Spielfeld */
+#field { position: relative; flex: 1 1 auto; min-height: 9rem; margin: .4rem 0; background: radial-gradient(ellipse at 50% 120%, #123a86 0%, #071d47 60%); border: .1rem solid #3f6fbf; border-radius: .6rem; overflow: hidden; }
+#line { position: absolute; left: 0; right: 0; border-top: .14rem dashed #ff5a5a; opacity: .8; }
+#line span { position: absolute; right: .4rem; top: -1.1rem; font-size: .65rem; color: #ff9a9a; letter-spacing: .05em; }
+#dart { position: absolute; bottom: .3rem; width: 1.6rem; height: 2.4rem; margin-left: -.8rem; left: 50%; }
+.brick { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: .35rem; font-weight: bold; transition: left .35s ease, top .35s ease, transform .2s; box-shadow: 0 .15rem 0 rgba(0,0,0,.35), inset 0 .12rem 0 rgba(255,255,255,.35); white-space: nowrap; }
+.brick.n { background: #e8b923; color: #071d47; }
+.brick.d { background: #d8364b; color: #fff; }
+.brick.t { background: #2aa35a; color: #fff; }
+.brick.s { background: #7b5cd6; color: #fff; flex-direction: column; line-height: 1; }
+.brick.s small { font-size: .5em; font-weight: normal; }
+.brick.b { background: #222; color: #ffd34d; border: .1rem solid #ffd34d; }
+.brick .hp { position: absolute; top: -.45rem; right: -.35rem; background: #5d6b85; color: #fff; font-size: .55em; padding: .05rem .25rem; border-radius: .25rem; border: .08rem solid #cfd8e8; }
+.brick.armor { filter: saturate(.55) brightness(.85); }
+.brick.boom { animation: boom .45s ease-out forwards; }
+@keyframes boom { 0% { transform: scale(1); opacity: 1; } 60% { transform: scale(1.35); opacity: .7; } 100% { transform: scale(.2); opacity: 0; } }
+.part { position: absolute; width: .4rem; height: .4rem; border-radius: .05rem; animation: fly .7s ease-out forwards; pointer-events: none; }
+@keyframes fly { to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+.shot { position: absolute; width: .18rem; background: linear-gradient(#ffd34d, rgba(255,211,77,0)); transform-origin: 50% 100%; animation: shot .35s ease-out forwards; pointer-events: none; }
+@keyframes shot { 0% { opacity: 1; } 100% { opacity: 0; } }
+.pop { position: absolute; font-weight: bold; color: #ffd34d; font-size: 1.1rem; text-shadow: 0 .1rem .2rem #000; animation: pop .9s ease-out forwards; pointer-events: none; white-space: nowrap; }
+@keyframes pop { to { transform: translateY(-2.2rem); opacity: 0; } }
+#msgbar { position: absolute; left: 0; right: 0; top: 40%; text-align: center; font-size: 1.6rem; font-weight: bold; color: #ffd34d; text-shadow: 0 .15rem .4rem #000; pointer-events: none; opacity: 0; transition: opacity .3s; }
+#msgbar.on { opacity: 1; }
+/* Darts der Aufnahme */
+.slots { display: flex; gap: .35rem; flex: 0 0 auto; }
+.slots div { flex: 1 1 0; background: #0b2d6b; border: .12rem solid #3f6fbf; border-radius: .45rem; padding: .2rem .45rem; min-height: 2.6rem; }
+.slots div.cur { border-color: #ffd34d; }
+.slots div.hit { border-color: #2aa35a; }
+.slots small { font-size: .6rem; color: #b7d3ff; text-transform: uppercase; }
+.slots b { display: block; font-size: 1.2rem; } .slots i { float: right; font-style: normal; color: #8cff9e; font-size: .8rem; margin-top: -.2rem; }
+/* Eingabe */
+.keys { display: flex; flex-wrap: wrap; flex: 0 0 auto; margin-top: .35rem; }
+.keys button { margin: 0 1% 1% 0; font-size: 1.35rem; font-weight: bold; background: #10377f; border: .1rem solid #3f6fbf; border-radius: .4rem; padding: .55rem 0; }
+.keys .w3 { flex: 0 0 32.3%; } .keys .w5 { flex: 0 0 19%; } .keys .w4 { flex: 0 0 24%; }
+.keys .on { background: #dfe6f0; color: #071d47; border-color: #dfe6f0; }
+.keys .miss { background: #3a1f4f; border-color: #8a5fb0; }
+.keys .bull { background: #222; color: #ffd34d; border-color: #ffd34d; }
+.acts { display: flex; gap: .35rem; flex: 0 0 auto; }
+.acts button { flex: 1 1 0; padding: .7rem 0; font-size: 1.1rem; font-weight: bold; background: #10377f; border: .1rem solid #3f6fbf; border-radius: .45rem; }
+/* Menü / Ende */
+.scroll { overflow-y: auto; flex: 1 1 auto; padding: .4rem .2rem 2rem; }
+h1 { font-size: 2rem; text-align: center; margin: .6rem 0 .1rem; letter-spacing: .05em; }
+h1 span { color: #ffd34d; }
+.sub { text-align: center; color: #b7d3ff; margin-bottom: .8rem; }
+h3 { font-size: .9rem; color: #b7d3ff; text-transform: uppercase; letter-spacing: .08em; margin: 1rem 0 .4rem; }
+.lv { display: flex; gap: .4rem; flex-wrap: wrap; }
+.lv button { flex: 1 1 8rem; text-align: left; background: #0b2d6b; border: .12rem solid #3f6fbf; border-radius: .55rem; padding: .6rem .7rem; }
+.lv button.on { border-color: #ffd34d; background: #13336f; }
+.lv b { display: block; font-size: 1.1rem; } .lv small { color: #b7d3ff; font-size: .8rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.chips button { padding: .5rem .8rem; border-radius: 1.2rem; background: #10377f; border: .1rem solid #3f6fbf; font-size: 1rem; }
+.chips button.on { background: #dfe6f0; color: #071d47; font-weight: bold; }
+input.name { width: 100%; font-size: 1.1rem; padding: .6rem; border-radius: .5rem; border: .15rem solid #3f6fbf; background: #071d47; color: #fff; margin-bottom: .5rem; }
+.big { display: block; width: 100%; padding: .9rem; margin-top: .7rem; font-size: 1.3rem; font-weight: bold; border-radius: .6rem; background: #c9a227; color: #071d47; }
+.big.sec { background: #10377f; color: #fff; border: .1rem solid #3f6fbf; }
+.note { color: #b7d3ff; font-size: .92rem; line-height: 1.45; margin: .4rem 0; }
+.legend { display: flex; flex-wrap: wrap; gap: .5rem; margin: .4rem 0; }
+.legend span { display: flex; align-items: center; gap: .35rem; font-size: .85rem; color: #dfe6f0; }
+.legend .brick { position: static; width: 3rem; height: 1.6rem; font-size: .85rem; }
+.over { text-align: center; }
+.over .score { font-size: 3.2rem; font-weight: bold; color: #ffd34d; }
+.medals { display: flex; justify-content: center; gap: .8rem; margin: .6rem 0; }
+.medals div { text-align: center; font-size: .75rem; color: #6f86b3; }
+.medals div i { display: block; width: 2.4rem; height: 2.4rem; border-radius: 50%; margin: 0 auto .2rem; border: .15rem solid #3f6fbf; font-style: normal; line-height: 2.1rem; font-size: 1.2rem; }
+.medals div.got { color: #fff; }
+.tiles { display: flex; gap: .4rem; margin: .5rem 0; } .tiles div { flex: 1; background: #0b2d6b; border: .1rem solid #3f6fbf; border-radius: .5rem; padding: .5rem; }
+.tiles b { display: block; font-size: 1.5rem; } .tiles small { color: #b7d3ff; font-size: .75rem; }
+table.best { width: 100%; border-collapse: collapse; } table.best td { padding: .35rem .3rem; border-bottom: .06rem solid #23498f; } table.best td.r { text-align: right; font-weight: bold; color: #ffd34d; }
+@media (min-width: 900px) and (orientation: landscape) {
+  #main { flex-direction: row; gap: .6rem; }
+  #left { flex: 1 1 55%; display: flex; flex-direction: column; min-width: 0; }
+  #right { flex: 0 0 42%; display: flex; flex-direction: column; justify-content: flex-end; }
+}
+#left, #right { display: flex; flex-direction: column; min-height: 0; }
+#left { flex: 1 1 auto; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top"><b><img src="logo.png" alt="" onerror="this.style.display='none'" style="height:1.6em;vertical-align:middle;margin:-.3em .45em -.25em 0">Mauerbrecher</b><a href="#" id="back">Training</a></div>
+  <div id="main"></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  /* ---------- Grundwerte ---------- */
+  var N = parseInt((/[?&]s=(\d)/.exec(location.search) || [])[1], 10) || 1;
+  var KEY = 'mauerbrecher-' + N;
+  var COLS = 10, WALLW = 6, ROWH = 1, LINE = 11.5; // Feldbreite in Spalten, Mauerbreite, Gefahrenlinie in Reihen
+  var LEVELS = {
+    E: { name: 'Einsteiger', desc: 'Nur Zahlen – jedes Segment zählt', step: 0.5, rows: 4 },
+    F: { name: 'Fortgeschritten', desc: 'Doppel, Triple, Panzer- und Bomben-Steine', step: 0.75, rows: 4 },
+    P: { name: 'Profi', desc: 'Mehr Doppel/Triple, Aufnahme-Steine, schnellere Mauer', step: 1, rows: 5 }
+  };
+  var MEDALS = [['Bronze', 750, '#b0743a'], ['Silber', 2000, '#c8ced8'], ['Gold', 4000, '#ffd34d'], ['Elite', 7000, '#8cc4ff']];
+  var names = [], results = [], S = null, undo = [], screen = 'menu', mult = 1, lastSaved = null;
+  var setup = { level: 'E', name: '' };
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function xhr(m, url, body, cb) {
+    var r = new XMLHttpRequest(); r.open(m, url + (url.indexOf('?') < 0 ? '?' : '&') + '_=' + new Date().getTime(), true);
+    r.onreadystatechange = function () { if (r.readyState !== 4) return; var d = null; try { d = JSON.parse(r.responseText); } catch (e) {} if (cb) cb(r.status >= 200 && r.status < 300 ? null : 'Fehler', d); };
+    if (body) { r.setRequestHeader('Content-Type', 'application/json'); r.send(JSON.stringify(body)); } else r.send();
+  }
+  function store() { try { localStorage.setItem(KEY, JSON.stringify({ S: S, setup: setup, screen: screen })); } catch (e) {} }
+  function restore() { try { var d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { S = d.S; setup = d.setup || setup; screen = d.screen || 'menu'; if (screen === 'play' && !S) screen = 'menu'; } } catch (e) {} }
+  function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  /* ---------- Mauer bauen ---------- */
+  // Stein: { id, r, c, k: 'n'|'d'|'t'|'s'|'b', v: Zahl, hp }
+  //  n = Zahl (jedes Segment), d = Doppel, t = Triple, s = Aufnahme-Stein (Aufnahme ≥ v), b = Bombe (Zahl, sprengt Nachbarn)
+  function makeWave(w, lv) {
+    var rows = Math.min(LEVELS[lv].rows + Math.floor((w - 1) / 2), 7), bricks = [], id = 0, r, c;
+    var nums = []; for (var i = 1; i <= 20; i++) nums.push(i);
+    for (r = 0; r < rows; r++) for (c = 0; c < WALLW; c++) {
+      if (lv === 'E' && w === 1 && r * WALLW + c >= 20) continue; // Welle 1: genau 1–20
+      var k = 'n', v = 0, hp = 1, x = Math.random();
+      if (lv === 'E') { k = 'n'; }
+      else if (lv === 'F') { k = x < 0.16 ? 'd' : (x < 0.26 ? 't' : (x < 0.32 ? 'b' : (x < 0.37 && w > 1 ? 's' : 'n'))); if (k !== 's' && Math.random() < 0.1 + w * 0.02) hp = 2; }
+      else { k = x < 0.22 ? 'd' : (x < 0.38 ? 't' : (x < 0.44 ? 'b' : (x < 0.52 ? 's' : 'n'))); if (k !== 's' && Math.random() < 0.15 + w * 0.03) hp = Math.random() < 0.35 ? 3 : 2; }
+      if (k === 's') v = rnd([41, 45, 60, 60, 81, 85, 100]);
+      else v = lv === 'E' && w === 1 ? 0 : rnd(nums);
+      bricks.push({ id: 'w' + w + '_' + (id++), r: r, c: c, k: k, v: v, hp: hp, hp0: hp });
+    }
+    if (lv === 'E' && w === 1) { var sh = shuffle(nums.slice()); for (i = 0; i < bricks.length; i++) bricks[i].v = sh[i]; }
+    return bricks;
+  }
+  function newGame() {
+    S = { level: setup.level, name: setup.name, score: 0, wave: 1, combo: 1, best: 1, destroyed: 0, cleared: 0, darts: 0, hits: 0,
+      x: 0, y: 0, dir: 1, bricks: makeWave(1, setup.level), visit: [], over: false, lastFx: [] };
+    undo = []; screen = 'play'; mult = 1;
+    flash('Welle 1 – los geht’s!');
+  }
+  function bottomRow() { var m = -1; for (var i = 0; i < S.bricks.length; i++) if (S.bricks[i].r > m) m = S.bricks[i].r; return m; }
+  function wallLeft() { var m = 99; for (var i = 0; i < S.bricks.length; i++) if (S.bricks[i].c < m) m = S.bricks[i].c; return m; }
+  function wallRight() { var m = -1; for (var i = 0; i < S.bricks.length; i++) if (S.bricks[i].c > m) m = S.bricks[i].c; return m; }
+
+  /* ---------- Treffer ---------- */
+  function label(b) {
+    if (b.k === 'd') return 'D' + b.v; if (b.k === 't') return 'T' + b.v; if (b.k === 's') return b.v;
+    return String(b.v);
+  }
+  // passt der Dart (n 1–20/25/50, m 1–3) zum Stein?
+  function matches(b, n, m) {
+    if (b.k === 's') return false;
+    if (n === 25 || n === 50) return false;
+    if (b.v !== n) return false;
+    if (b.k === 'd') return m === 2;
+    if (b.k === 't') return m === 3;
+    return true; // Zahl / Bombe: jedes Segment
+  }
+  // bevorzugt: Doppel/Triple-Steine, dann der Stein am nächsten an der Linie
+  function target(n, m) {
+    var best = null;
+    for (var i = 0; i < S.bricks.length; i++) {
+      var b = S.bricks[i]; if (!matches(b, n, m)) continue;
+      var pr = (b.k === 'd' || b.k === 't' ? 100 : 0) + b.r * 10 + (b.hp > 1 ? -1 : 0);
+      if (!best || pr > best.pr) best = { b: b, pr: pr };
+    }
+    return best && best.b;
+  }
+  function kill(b, fx, why) {
+    var i = S.bricks.indexOf(b); if (i < 0) return 0;
+    S.bricks.splice(i, 1); S.destroyed++;
+    fx.push({ t: 'boom', b: b });
+    var pts = 0;
+    if (b.k === 'b' && why !== 'chain') {
+      // Bombe: sprengt alle Nachbarn
+      var near = S.bricks.filter(function (o) { return Math.abs(o.r - b.r) <= 1 && Math.abs(o.c - b.c) <= 1; });
+      near.forEach(function (o) { pts += 10 + kill(o, fx, 'chain'); });
+      if (near.length) fx.push({ t: 'msg', s: 'BOMBE! ' + near.length + ' Steine' });
+    }
+    return pts;
+  }
+  function dart(n, m) {
+    if (!S || S.over) return;
+    undo.push(JSON.stringify(S)); if (undo.length > 60) undo.shift();
+    var fx = [], pts = 0, lab = !n ? 'Daneben' : (n === 25 ? '25' : (n === 50 ? 'Bull' : ['', 'S', 'D', 'T'][m] + n)), seg = !n ? 0 : (n === 25 || n === 50 ? n : n * m), hit = false;
+    S.darts++;
+    var prevHit = !!S.lastHit;
+    if (n === 50 || n === 25) {
+      // Bull = Mega-Bombe: ganze unterste Reihe weg; 25 = halbe Reihe
+      var br = bottomRow(), row = S.bricks.filter(function (b) { return b.r === br; }).sort(function (a, b) { return a.c - b.c; });
+      if (n === 25) row = row.slice(0, Math.ceil(row.length / 2));
+      if (row.length) {
+        hit = true; if (prevHit) S.combo = Math.min(4, S.combo + 1);
+        row.forEach(function (b) { pts += (10 + kill(b, fx, 'bull')); });
+        pts = (pts + seg) * S.combo;
+        fx.push({ t: 'msg', s: n === 50 ? 'MEGA-BOMBE!' : 'Bombe!' });
+      }
+    } else if (n) {
+      var b = target(n, m);
+      if (b) {
+        hit = true;
+        if (prevHit) S.combo = Math.min(4, S.combo + 1);
+        fx.push({ t: 'shot', b: b });
+        b.hp--;
+        if (b.hp <= 0) pts = (seg + kill(b, fx, 'hit')) * S.combo;
+        else { pts = Math.round(seg / 2) * S.combo; fx.push({ t: 'hurt', b: b }); }
+      }
+    }
+    S.lastHit = hit;
+    if (!hit) { S.combo = 1; fx.push({ t: 'miss' }); }
+    else { S.hits++; if (S.combo > S.best) S.best = S.combo; }
+    S.score += pts;
+    S.visit.push({ l: lab, p: pts, hit: hit, seg: seg });
+    if (pts) fx.push({ t: 'pop', s: '+' + pts + (S.combo > 1 ? ' ×' + S.combo : '') });
+    if (!S.bricks.length) { waveClear(fx); }
+    else if (S.visit.length >= 3) endVisit(fx);
+    S.lastFx = fx;
+    store(); render(); play(fx);
+  }
+  function endVisit(fx) {
+    // Aufnahme-Steine: Summe der Aufnahme ≥ Wert
+    var sum = 0; S.visit.forEach(function (v) { sum += v.seg; });
+    S.bricks.filter(function (b) { return b.k === 's' && sum >= b.v; }).slice(0, 1).forEach(function (b) {
+      var p = (b.v * 2 + kill(b, fx, 'score')) * S.combo; S.score += p; fx.push({ t: 'pop', s: 'Aufnahme ' + sum + '! +' + p }); });
+    if (!S.bricks.length) { waveClear(fx); return; }
+    S.visit = [];
+    // Mauer rückt vor: seitlich, am Rand eine Reihe nach unten (schneller in höheren Wellen)
+    var lv = LEVELS[S.level], step = lv.step + (S.wave - 1) * 0.1;
+    var L = wallLeft() + S.x, R = wallRight() + S.x;
+    if ((S.dir > 0 && R >= COLS - 1) || (S.dir < 0 && L <= 0)) { S.dir = -S.dir; S.y += step * 2; fx.push({ t: 'msg', s: 'Die Mauer rückt näher!' }); }
+    else { S.x += S.dir; S.y += step / 2; }
+    if (S.y + bottomRow() + 1 >= LINE) { S.over = true; fx.push({ t: 'over' }); finishGame(); }
+  }
+  function waveClear(fx) {
+    var bonus = 100 * S.wave + Math.max(0, Math.round((LINE - (S.y + 1)) * 20));
+    S.score += bonus; S.cleared++; S.wave++;
+    fx.push({ t: 'msg', s: 'Welle geschafft! +' + bonus });
+    S.bricks = makeWave(S.wave, S.level); S.x = 0; S.y = 0; S.dir = 1; S.visit = [];
+  }
+  function finishGame() {
+    if (S.saved) return; S.saved = true;
+    if (!S.name) return;
+    var mine = S;
+    xhr('POST', '/api/results', [{ name: S.name, game: 'mauer', variant: LEVELS[S.level].name, score: S.score, detail: 'Welle ' + S.wave + ' · ' + S.destroyed + ' Steine · Combo ×' + S.best }], function (err, d) {
+      if (!err && d && d.ids) { mine.savedId = d.ids[0]; store(); } loadResults(render); });
+  }
+  function undoDart() {
+    if (!undo.length) return;
+    S = JSON.parse(undo.pop()); S.lastFx = []; mult = 1; store(); render();
+  }
+
+  /* ---------- Anzeige ---------- */
+  var fieldW = 0, fieldH = 0, bw = 0, bh = 0;
+  function render() {
+    var m = $('main');
+    if (screen === 'menu') { m.innerHTML = menuHTML(); return; }
+    if (S && S.over) { m.innerHTML = overHTML(); return; }
+    m.innerHTML = playHTML(); layout();
+  }
+  function menuHTML() {
+    var h = '<div class="scroll"><h1>MAUER<span>BRECHER</span></h1><p class="sub">Arcade-Training · TV Riedenburg</p>';
+    h += '<h3>Stufe</h3><div class="lv">';
+    for (var k in LEVELS) h += '<button data-lv="' + k + '"' + (setup.level === k ? ' class="on"' : '') + '><b>' + LEVELS[k].name + '</b><small>' + LEVELS[k].desc + '</small></button>';
+    h += '</div><h3>Spieler</h3><input class="name" id="pname" maxlength="24" placeholder="Name (für die Bestenliste)" value="' + esc(setup.name) + '">';
+    if (names.length) { h += '<div class="chips">'; for (var i = 0; i < names.length && i < 40; i++) h += '<button data-pn="' + esc(names[i]) + '"' + (names[i] === setup.name ? ' class="on"' : '') + '>' + esc(names[i]) + '</button>'; h += '</div>'; }
+    h += '<button class="big" data-a="start">Spiel starten</button>';
+    if (S && !S.over && S.darts) h += '<button class="big sec" data-a="resume">Weiterspielen (Welle ' + S.wave + ', ' + fmt(S.score) + ' Pkt.)</button>';
+    h += '<h3>So geht’s</h3><p class="note">Eine Mauer aus Steinen marschiert auf dich zu. Jeder Dart, den du triffst, zerschießt den passenden Stein: Tippe nach jedem Dart ein, was du getroffen hast (Single/Double/Triple + Zahl). ' +
+      'Nach jeder Aufnahme rückt die Mauer seitlich weiter und am Rand eine Reihe nach unten. Erreicht sie die rote Linie, ist das Spiel vorbei. Räumst du die ganze Mauer ab, kommt die nächste Welle.</p>' +
+      '<div class="legend"><span><i class="brick n">20</i>Zahl – jedes Segment</span><span><i class="brick d">D16</i>nur Doppel</span><span><i class="brick t">T19</i>nur Triple</span>' +
+      '<span><i class="brick b">💣7</i>Bombe – sprengt Nachbarn</span><span><i class="brick s">60<small>Aufnahme</small></i>Aufnahme ≥ 60</span><span><i class="brick n" style="position:relative">5<em class="hp" style="font-style:normal">×2</em></i>Panzer – 2–3 Treffer</span></div>' +
+      '<p class="note"><b>Combo:</b> Treffer hintereinander steigern den Multiplikator bis ×4, ein Fehlwurf setzt ihn zurück. <b>Bull (50)</b> = Mega-Bombe: die ganze unterste Reihe ist weg. <b>25</b> = halbe Reihe.</p>';
+    h += bestHTML() + '</div>';
+    return h;
+  }
+  function bestHTML() {
+    var lv = LEVELS[setup.level].name, per = {}, list = [];
+    results.forEach(function (r) { if (r.game !== 'mauer' || r.variant !== lv) return; var k = r.name.toLowerCase(); if (!per[k] || r.score > per[k].score) per[k] = r; });
+    for (var k in per) list.push(per[k]);
+    list.sort(function (a, b) { return b.score - a.score; });
+    var h = '<h3>Bestenliste · ' + lv + '</h3>';
+    if (!list.length) return h + '<p class="note">Noch keine Ergebnisse – sei der Erste!</p>';
+    h += '<table class="best">';
+    for (var i = 0; i < list.length && i < 10; i++) h += '<tr><td>' + (i + 1) + '. ' + esc(list[i].name) + '</td><td class="note">' + esc(list[i].detail) + '</td><td class="r">' + fmt(list[i].score) + '</td></tr>';
+    return h + '</table>';
+  }
+  function playHTML() {
+    var h = '<div id="left"><div class="stats"><div><small>Punkte</small><b class="gold">' + fmt(S.score) + '</b></div><div><small>Welle</small><b>' + S.wave + '</b></div>' +
+      '<div><small>Steine</small><b>' + S.bricks.length + '</b></div><div><small>Combo</small><b class="' + (S.combo > 1 ? 'hot' : '') + '">×' + S.combo + '</b></div><button data-a="menu">❚❚</button></div>';
+    h += '<div id="field"><div id="line"><span>LINIE</span></div><div id="msgbar"></div>' + dartSVG() + '</div></div><div id="right"><div class="slots">';
+    for (var i = 0; i < 3; i++) {
+      var v = S.visit[i];
+      h += '<div class="' + (i === S.visit.length ? 'cur' : (v && v.hit ? 'hit' : '')) + '"><small>Dart ' + (i + 1) + '</small><b>' + (v ? esc(v.l) : '–') + (v && v.p ? '<i>+' + v.p + '</i>' : '') + '</b></div>';
+    }
+    h += '</div><div class="keys">';
+    for (var mm = 1; mm <= 3; mm++) h += '<button class="w3' + (mult === mm ? ' on' : '') + '" data-m="' + mm + '">' + ['', 'Single', 'Double', 'Triple'][mm] + '</button>';
+    for (var n = 1; n <= 20; n++) h += '<button class="w5" data-n="' + n + '">' + (mult > 1 ? ['', '', 'D', 'T'][mult] : '') + n + '</button>';
+    h += '<button class="w3 bull" data-n="25">25</button><button class="w3 bull" data-n="50">Bull</button><button class="w3 miss" data-n="0">Daneben</button></div>';
+    h += '<div class="acts"><button data-a="undo">↶ Rückgängig</button><button data-a="menu">Menü</button></div></div>';
+    return h;
+  }
+  function dartSVG() {
+    return '<svg id="dart" viewBox="0 0 32 48"><path d="M16 0 L18 14 L14 14 Z" fill="#dfe6f0"/><rect x="14" y="14" width="4" height="18" rx="1" fill="#9fb3d6"/><path d="M16 30 L6 44 L16 39 L26 44 Z" fill="#ff7a3d"/><path d="M16 30 L12 46 L16 42 L20 46 Z" fill="#ffd34d"/></svg>';
+  }
+  function bx(b) { return (b.c + S.x) * bw + bw * 0.06; }
+  function by(b) { return (b.r + S.y) * bh + bh * 0.08 + 4; }
+  function layout() {
+    var f = $('field'); if (!f) return;
+    fieldW = f.clientWidth; fieldH = f.clientHeight;
+    bw = fieldW / COLS; bh = Math.min(bw * 0.62, (fieldH - 8) / (LINE + 1.2));
+    $('line').style.top = (LINE * bh + 4) + 'px';
+    var h = '';
+    for (var i = 0; i < S.bricks.length; i++) {
+      var b = S.bricks[i];
+      h += '<div class="brick ' + b.k + (b.hp > 1 ? ' armor' : '') + '" id="' + b.id + '" style="left:' + bx(b) + 'px;top:' + by(b) + 'px;width:' + (bw * 0.88) + 'px;height:' + (bh * 0.84) + 'px;font-size:' + Math.max(10, bh * 0.42) + 'px">' +
+        (b.k === 'b' ? '💣' : '') + esc(label(b)) + (b.k === 's' ? '<small>Aufnahme</small>' : '') + (b.hp > 1 ? '<span class="hp">×' + b.hp + '</span>' : '') + '</div>';
+    }
+    f.insertAdjacentHTML('beforeend', h);
+  }
+  /* Effekte der letzten Eingabe abspielen */
+  function play(fx) {
+    var f = $('field'); if (!f || !fx) return;
+    var dx = fieldW / 2, dy = fieldH - 20;
+    fx.forEach(function (e) {
+      if (e.t === 'boom' || e.t === 'shot' || e.t === 'hurt') {
+        var x = bx(e.b) + bw * 0.44, y = by(e.b) + bh * 0.42;
+        if (e.t === 'shot') {
+          var len = Math.sqrt((x - dx) * (x - dx) + (y - dy) * (y - dy)), ang = Math.atan2(x - dx, dy - y) * 180 / Math.PI;
+          f.insertAdjacentHTML('beforeend', '<div class="shot" style="left:' + dx + 'px;top:' + (dy - len) + 'px;height:' + len + 'px;transform:rotate(' + ang + 'deg)"></div>');
+        }
+        if (e.t === 'boom') {
+          var cls = e.b.k, col = { n: '#e8b923', d: '#d8364b', t: '#2aa35a', s: '#7b5cd6', b: '#ffd34d' }[cls] || '#fff', ps = '';
+          ps += '<div class="brick ' + cls + ' boom" style="left:' + bx(e.b) + 'px;top:' + by(e.b) + 'px;width:' + (bw * 0.88) + 'px;height:' + (bh * 0.84) + 'px;font-size:' + Math.max(10, bh * 0.42) + 'px">' + esc(label(e.b)) + '</div>';
+          for (var p = 0; p < 9; p++) ps += '<div class="part" style="left:' + x + 'px;top:' + y + 'px;background:' + (p % 3 ? col : '#fff') + ';--dx:' + Math.round(Math.random() * 120 - 60) + 'px;--dy:' + Math.round(Math.random() * 100 - 70) + 'px"></div>';
+          f.insertAdjacentHTML('beforeend', ps);
+        }
+      }
+      if (e.t === 'pop') f.insertAdjacentHTML('beforeend', '<div class="pop" style="left:' + (dx - 30) + 'px;top:' + (dy - 60) + 'px">' + esc(e.s) + '</div>');
+      if (e.t === 'msg') flash(e.s);
+      if (e.t === 'miss') f.insertAdjacentHTML('beforeend', '<div class="pop" style="left:' + (dx - 20) + 'px;top:' + (dy - 50) + 'px;color:#ff9a9a">Daneben</div>');
+    });
+    try { if (navigator.vibrate && fx.some(function (e) { return e.t === 'boom'; })) navigator.vibrate(25); } catch (er) {}
+  }
+  var flashT = null;
+  function flash(s) {
+    setTimeout(function () { var mb = $('msgbar'); if (!mb) return; mb.innerHTML = esc(s); mb.className = 'on'; clearTimeout(flashT); flashT = setTimeout(function () { var x = $('msgbar'); if (x) x.className = ''; }, 1500); }, 30);
+  }
+  function overHTML() {
+    var got = MEDALS.filter(function (md) { return S.score >= md[1]; }).length, next = MEDALS[got];
+    var best = 0; results.forEach(function (r) { if (r.game === 'mauer' && r.variant === LEVELS[S.level].name && S.name && r.name.toLowerCase() === S.name.toLowerCase() && r.score > best) best = r.score; });
+    var h = '<div class="scroll over"><h1 style="color:#ff7a7a">GAME OVER</h1><p class="sub">Die Mauer hat in Welle ' + S.wave + ' die Linie erreicht · ' + LEVELS[S.level].name + '</p>';
+    h += '<div class="score">' + fmt(S.score) + '</div><p class="note">' + (S.name ? esc(S.name) + ' · persönlicher Bestwert: ' + fmt(Math.max(best, S.score)) + (S.score >= best && S.score > 0 ? ' 🎉 neuer Rekord!' : '') : 'Ohne Namen wird das Ergebnis nicht gespeichert.') + '</p>';
+    h += '<div class="medals">';
+    MEDALS.forEach(function (md, i) { h += '<div' + (i < got ? ' class="got"' : '') + '><i style="' + (i < got ? 'background:' + md[2] + ';border-color:' + md[2] + ';color:#071d47' : '') + '">★</i>' + md[0] + '<br>' + fmt(md[1]) + '</div>'; });
+    h += '</div>' + (next ? '<p class="note">Noch ' + fmt(next[1] - S.score) + ' Punkte bis ' + next[0] + '.</p>' : '<p class="note">Elite – stark!</p>');
+    h += '<div class="tiles"><div><b>' + S.destroyed + '</b><small>Steine zerstört</small></div><div><b>' + S.cleared + '</b><small>Wellen geschafft</small></div><div><b>' + (S.darts ? Math.round(S.hits / S.darts * 100) : 0) + ' %</b><small>Trefferquote</small></div><div><b>×' + S.best + '</b><small>beste Combo</small></div></div>';
+    h += '<button class="big" data-a="start">Nochmal</button><button class="big sec" data-a="undo">↶ Letzten Dart zurücknehmen</button><button class="big sec" data-a="tomenu">Menü & Bestenliste</button></div>';
+    return h;
+  }
+
+  /* ---------- Eingabe ---------- */
+  function readName() { var el = $('pname'); if (el) setup.name = el.value.replace(/^\s+|\s+$/g, '').slice(0, 24); }
+  document.addEventListener('click', function (e) {
+    var t = e.target; while (t && t !== document.body && !(t.getAttribute && (t.tagName === 'BUTTON' || t.id === 'back'))) t = t.parentNode;
+    if (!t || t === document.body) return;
+    var a;
+    if (t.id === 'back') { e.preventDefault(); location.href = window.DART_PWA ? 'index.html' : '/t' + N; return; }
+    if ((a = t.getAttribute('data-m'))) { mult = mult === +a && +a > 1 ? 1 : +a; render(); return; }
+    if ((a = t.getAttribute('data-n')) !== null) { var n = +a, m = n === 25 || n === 50 || n === 0 ? 1 : mult; mult = 1; dart(n, n ? m : 0); return; }
+    if ((a = t.getAttribute('data-lv'))) { readName(); setup.level = a; store(); render(); return; }
+    if ((a = t.getAttribute('data-pn')) !== null) { setup.name = a; store(); render(); return; }
+    a = t.getAttribute('data-a');
+    if (a === 'start') { readName(); newGame(); store(); render(); }
+    else if (a === 'resume') { screen = 'play'; store(); render(); }
+    else if (a === 'menu' || a === 'tomenu') { screen = 'menu'; if (S && S.over) S = null; store(); loadResults(render); }
+    else if (a === 'undo') {
+      // Rückgängig nach Spielende: gespeichertes Ergebnis wieder entfernen
+      if (S && S.over && S.savedId) xhr('DELETE', '/api/results/' + S.savedId, null, function () { loadResults(); });
+      undoDart(); if (S && !S.over) screen = 'play'; store(); render();
+    }
+  }, false);
+  window.addEventListener('resize', function () { if (screen === 'play' && S && !S.over) render(); });
+
+  function loadResults(cb) { xhr('GET', '/api/results', null, function (err, d) { if (!err && d) results = d.results || []; if (cb) cb(); }); }
+  xhr('GET', '/api/state', null, function (err, d) { if (!err && d) { names = d.names || []; if (screen === 'menu') render(); } });
+  window.__M = { get: function () { return S; } };
+  restore(); render(); loadResults(function () { if (screen === 'menu' || (S && S.over)) render(); });
+})();
+</script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
+</body>
+</html>
