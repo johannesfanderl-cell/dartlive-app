@@ -23,6 +23,42 @@
     return String(s);
   };
 
+  /* ---------- Trainingspläne (Vorgabe-Spiele für eigene Vereinspläne) ---------- */
+  // o: Optionen [Schlüssel, Bezeichnung, Werte, Standard, Anzeige-Format ({v} = Wert), nur wenn (Schlüssel=Wert)]
+  M.PLAN_GAMES = [
+    { game: 'jdc', name: 'JDC Challenge', o: [] },
+    { game: 'bobs', name: "Bob's 27", o: [] },
+    { game: 'countup', name: 'Highscore', o: [['rounds', 'Aufnahmen', [10, 20, 30, 50], 20, '{v} Aufnahmen']] },
+    { game: 'ladder', name: '121-Checkout-Leiter', o: [['att', 'Versuche', [10, 20, 30], 20, '{v} Versuche'], ['cd', 'Darts je Zahl', [3, 6, 9], 9, '{v} Darts'], ['lm', 'Nicht geschafft', ['bleibt stehen', '−1 zurück'], 'bleibt stehen', '{v}']] },
+    { game: 'randcheck', name: 'Zufalls-Checkouts', o: [['cn', 'Anzahl', [10, 15, 20, 25], 15, '{v} Zahlen'], ['cd', 'Darts je Zahl', [3, 6, 9], 6, '{v} Darts']] },
+    { game: 'flow', name: 'Darts Flow', o: [['fr', 'Runden', [10, 12, 15], 10, '{v} Runden']] },
+    { game: 'atc', name: 'Around the Clock', o: [['atc', 'Modus', ['Single', 'Double', 'Triple'], 'Single', '{v}'], ['atcn', 'Treffer je Feld', [1, 2, 3], 1, '{v}× je Feld'], ['atcd', 'Richtung', ['Vorwärts', 'Rückwärts'], 'Vorwärts', '{v}']] },
+    { game: 'shanghai', name: 'Shanghai', o: [] },
+    { game: 'scoring', name: 'Triple-Training (T20/T19/T18)', o: [['tr', 'Aufnahmen je Triple', [10, 15, 20], 10, 'je {v} Aufnahmen']] },
+    { game: 'c201', name: '201 Challenge', o: [['c2m', 'Modus', ['Versuche', 'Leben'], 'Versuche', ''], ['c2n', 'Versuche', [10, 20, 30], 10, '{v} Versuche', 'c2m=Versuche'], ['c2l', 'Leben', [3, 5], 5, '{v} Leben', 'c2m=Leben']] }
+  ];
+  M.planGame = function (g) { for (var i = 0; i < M.PLAN_GAMES.length; i++) if (M.PLAN_GAMES[i].game === g) return M.PLAN_GAMES[i]; return null; };
+  M.optActive = function (o, cfg) { if (!o[5]) return true; var kv = o[5].split('='); return String(cfg[kv[0]]) === kv[1]; };
+  // Werte eines Schritts mit Standardwerten auffüllen
+  M.stepFill = function (st) {
+    var pg = M.planGame(st.game), c = {}, i; if (!pg) return null;
+    for (i = 0; i < pg.o.length; i++) { var o = pg.o[i], v = st.cfg && st.cfg[o[0]]; c[o[0]] = o[2].indexOf(v) >= 0 ? v : o[3]; }
+    return { game: st.game, cfg: c };
+  };
+  M.stepLabel = function (st) {
+    var f = M.stepFill(st); if (!f) return st.game;
+    var pg = M.planGame(st.game), parts = [pg.name.replace(/ \(.*\)$/, '')];
+    for (var i = 0; i < pg.o.length; i++) { var o = pg.o[i]; if (!M.optActive(o, f.cfg) || !o[4]) continue; var t = o[4].replace('{v}', f.cfg[o[0]]); if (o[0] === 'atcn' && f.cfg.atcn === 1) continue; if (o[0] === 'atcd' && f.cfg.atcd === 'Vorwärts') continue; parts.push(t); }
+    return parts.join(' · ');
+  };
+  // Schritt → Einstellungen für das Training (Darts je Zahl gehören in cdm)
+  M.stepCfg = function (st) {
+    var f = M.stepFill(st), out = {}; if (!f) return null;
+    for (var k in f.cfg) { if (k === 'cd') { out.cdm = {}; out.cdm[st.game] = f.cfg.cd; } else out[k] = f.cfg[k]; }
+    if (st.game === 'scoring') out.tset = [20, 19, 18];
+    return out;
+  };
+
   /* ---------- Kalender ---------- */
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   M.dayKey = function (d) { d = new Date(d); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };

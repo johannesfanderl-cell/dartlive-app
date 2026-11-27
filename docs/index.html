@@ -75,6 +75,7 @@ h3 { font-size: 1rem; color: #b7d3ff; text-transform: uppercase; letter-spacing:
 .plans > div { display: flex; gap: .5rem; flex-wrap: wrap; }
 .plans > div button { flex: 1 1 10rem; text-align: left; padding: .6rem .7rem; border-radius: .5rem; background: #10377f; border: .12rem solid #3f6fbf; color: #fff; }
 .plans > div button b { display: block; font-size: 1.15rem; } .plans > div button span { display: block; font-size: .85rem; color: #ffd34d; }
+.plans > div button.club { border-color: #c9a227; }
 .plans > div button em { display: block; font-size: .75rem; color: #b7d3ff; font-style: normal; margin-top: .2rem; }
 .plans.done { margin-top: .8rem; } .plans b.pt { display: block; font-size: 1.3rem; margin-bottom: .4rem; }
 .prow.on { background: #dfe6f0; color: #071d47; border-color: #dfe6f0; }
@@ -331,7 +332,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     });
   }
   function loadResults(cb) {
-    xhr('GET', '/api/results', null, function (err, d) { if (!err && d) results = d.results || []; if (cb) cb(); });
+    xhr('GET', '/api/results', null, function (err, d) { if (!err && d) results = d.results || []; loadPlans(cb); });
   }
 
   /* ---------- Spiele: Aufbau ---------- */
@@ -1607,17 +1608,33 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
       { game: 'flow', label: 'Darts Flow · 10 Runden', cfg: { fr: 10 } },
       { game: 'shanghai', label: 'Shanghai', cfg: {} }, PHS, PTRI] }
   ];
-  function planById(id) { for (var i = 0; i < PLANS.length; i++) if (PLANS[i].id === id) return PLANS[i]; return null; }
+  // Vereinspläne aus der Verwaltung (Trainingspläne) + mitgelieferte Pläne
+  var clubPlans = { items: [], hideDefault: false };
+  function loadPlans(cb) { xhr('GET', '/api/x/plans', null, function (err, d) { if (!err && d && d.items) clubPlans = d; if (cb) cb(); }); }
+  function allPlans() {
+    var out = clubPlans.hideDefault ? [] : PLANS.slice(), i;
+    for (i = 0; i < clubPlans.items.length; i++) {
+      var cp = clubPlans.items[i]; if (cp.on === false || !window.DartMeta) continue;
+      out.push({ id: 'v:' + cp.id, club: true, name: cp.name, time: cp.time || '', note: cp.note || '', steps: cp.steps.map(function (st) { return { game: st.game, label: DartMeta.stepLabel(st), cfg: DartMeta.stepCfg(st) }; }) });
+    }
+    return out;
+  }
+  function planById(id) { var a = allPlans(); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
+  function planOf() { return (G.plan && G.plan.def) || planById(G.plan.id); }
   function plansHTML() {
     var h = '<div class="plans"><small>📋 Training des Tages – mehrere Übungen nacheinander, am Ende der Vergleich mit deinem Schnitt</small><div>';
-    for (var i = 0; i < PLANS.length; i++) {
-      var p = PLANS[i];
-      h += '<button data-plan="' + p.id + '"><b>' + esc(p.name) + '</b><span>' + esc(p.time) + ' · ' + p.steps.length + ' Übungen</span><em>' + esc(p.steps.map(function (s) { return s.label.replace(/^Warm-up: /, ''); }).join(' · ')) + '</em></button>';
+    var AP = allPlans();
+    if (!AP.length) return '';
+    for (var i = 0; i < AP.length; i++) {
+      var p = AP[i];
+      h += '<button data-plan="' + p.id + '"' + (p.club ? ' class="club"' : '') + '><b>' + (p.club ? '⭐ ' : '') + esc(p.name) + '</b><span>' + esc(p.time) + ' · ' + p.steps.length + ' Übungen</span><em>' + (p.note ? '<i style="color:#ffd34d;font-style:normal">' + esc(p.note) + '</i><br>' : '') + esc(p.steps.map(function (s) { return s.label.replace(/^Warm-up: /, ''); }).join(' · ')) + '</em></button>';
     }
     return h + '</div></div>';
   }
-  function planGame(plan, step) {
-    var st = plan.steps[step], g = newGame(stepCfg(st.game, st.cfg));
+  function planGame(plan, step, players) {
+    var st = plan.steps[step], cfg = stepCfg(st.game, st.cfg);
+    if (players) cfg.players = players; // nach Neuladen: Spieler aus dem laufenden Plan übernehmen
+    var g = newGame(cfg);
     return g;
   }
   function startPlan(id) {
@@ -1626,7 +1643,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     var el = $('newp'); if (el && el.value.replace(/\s/g, '')) addPlayer(el.value.replace(/^\s+|\s+$/g, ''));
     if (!setup.players.length) { msg = 'Bitte unten erst die Spieler eintragen, dann den Plan wählen'; render(); var s = document.querySelector('.scroll'); if (s) s.scrollTop = 99999; return; }
     loadResults();
-    G = planGame(plan, 0); G.plan = { id: id, step: 0, res: [] };
+    G = planGame(plan, 0); G.plan = { id: id, step: 0, res: [], def: { name: plan.name, steps: plan.steps } };
     undo = []; screen = 'play'; msg = ''; banner(plan.name + ' · Übung 1/' + plan.steps.length + ': ' + plan.steps[0].label);
     save(); render();
   }
@@ -1650,14 +1667,14 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     G.plan.res[G.plan.step] = { game: G.game, rows: rows };
   }
   function planNext() {
-    var plan = planById(G.plan.id), st = G.plan.step + 1;
+    var plan = planOf(), st = G.plan.step + 1;
     if (!plan || st >= plan.steps.length) return;
-    var p = G.plan; G = planGame(plan, st); p.step = st; G.plan = p;
+    var p = G.plan; G = planGame(plan, st, G.players.map(function (x) { return x.name; })); p.step = st; G.plan = p;
     undo = []; screen = 'play'; banner('Übung ' + (st + 1) + '/' + plan.steps.length + ': ' + plan.steps[st].label);
     save(); render();
   }
   function planDoneHTML() {
-    var plan = planById(G.plan.id); if (!plan) return '';
+    var plan = planOf(); if (!plan) return '';
     var st = G.plan.step, last = st >= plan.steps.length - 1, h = '<div class="plans done"><small>📋 Training des Tages · ' + esc(plan.name) + '</small>';
     h += '<b class="pt">' + (last ? 'Alle ' + plan.steps.length + ' Übungen geschafft! 💪' : 'Übung ' + (st + 1) + ' von ' + plan.steps.length + ' geschafft') + '</b>';
     h += '<table class="res"><tr><th>Übung</th>';

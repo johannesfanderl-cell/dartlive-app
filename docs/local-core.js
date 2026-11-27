@@ -1371,6 +1371,48 @@ EXT.events = {
 };
 
 /* ---------- Sponsoren für die Fernseher ---------- */
+// Vereins-Trainingspläne (vom Trainer in der Verwaltung angelegt)
+const PLAN_OPTS = {
+  jdc: {}, bobs: {}, shanghai: {},
+  countup: { rounds: [10, 20, 30, 50] },
+  ladder: { att: [10, 20, 30], cd: [3, 6, 9], lm: ['bleibt stehen', '−1 zurück'] },
+  randcheck: { cn: [10, 15, 20, 25], cd: [3, 6, 9] },
+  flow: { fr: [10, 12, 15] },
+  atc: { atc: ['Single', 'Double', 'Triple'], atcn: [1, 2, 3], atcd: ['Vorwärts', 'Rückwärts'] },
+  scoring: { tr: [10, 15, 20] },
+  c201: { c2m: ['Versuche', 'Leben'], c2n: [10, 20, 30], c2l: [3, 5] }
+};
+EXT.plans = {
+  empty: function () { return { items: [], hideDefault: false }; },
+  act: function (d, q) {
+    if (q.action === 'save') {
+      const name = clean(q.name, 40), time = clean(q.time, 20), note = clean(q.note, 200);
+      if (!name) throw new Error('Bitte einen Namen für den Plan eingeben');
+      if (!Array.isArray(q.steps) || !q.steps.length) throw new Error('Bitte mindestens eine Übung hinzufügen');
+      if (q.steps.length > 12) throw new Error('Höchstens 12 Übungen');
+      const steps = q.steps.map(function (st) {
+        const allow = PLAN_OPTS[st && st.game];
+        if (!allow) throw new Error('Unbekanntes Spiel im Plan');
+        const cfg = {};
+        Object.keys(allow).forEach(function (k) { const v = st.cfg ? st.cfg[k] : undefined; if (allow[k].indexOf(v) >= 0) cfg[k] = v; });
+        return { game: st.game, cfg: cfg };
+      });
+      let it = q.id ? d.items.filter(x => x.id === q.id)[0] : null;
+      if (!it) { it = { id: uid() }; d.items.push(it); }
+      it.name = name; it.time = time; it.note = note; it.steps = steps; it.on = it.on !== false;
+      return { ok: true, id: it.id };
+    }
+    if (q.action === 'remove') d.items = d.items.filter(x => x.id !== q.id);
+    else if (q.action === 'toggle') { const it = d.items.filter(x => x.id === q.id)[0]; if (it) it.on = !it.on; }
+    else if (q.action === 'move') {
+      const i = d.items.findIndex(x => x.id === q.id), j = i + (q.dir < 0 ? -1 : 1);
+      if (i >= 0 && j >= 0 && j < d.items.length) { const t = d.items[i]; d.items[i] = d.items[j]; d.items[j] = t; }
+    } else if (q.action === 'settings') d.hideDefault = !!q.hideDefault;
+    else throw new Error('Unbekannte Aktion');
+    return { ok: true };
+  }
+};
+
 EXT.sponsors = {
   empty: function () { return { items: [], seconds: 10, bar: true, idle: true }; },
   act: function (d, q, ctx) {
