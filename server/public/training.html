@@ -173,7 +173,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
 
   var GAMES = {
     jdc:      { name: 'JDC Challenge', desc: 'Shanghai 10–15, Doppel 1–20 + Bull, Shanghai 15–20', best: 'max' },
-    atc:      { name: 'Around the Clock', desc: '1–20 und Bull der Reihe nach', best: 'min' },
+    atc:      { name: 'Around the Clock', desc: '1–20 und Bull der Reihe nach – auch rückwärts, 1×/2×/3× je Feld', best: 'min' },
     bobs:     { name: "Bob's 27", desc: 'Doppel-Training, Start 27 Punkte', best: 'max' },
     checkout: { name: 'Checkout-Training', desc: 'Ab Startwert auschecken – 3, 6 oder 9 Darts je Zahl', best: 'max' },
     countup:  { name: 'Count Up / Highscore', desc: 'So viele Punkte wie möglich in festen Aufnahmen (z. B. 50), Feld egal', best: 'max' },
@@ -185,12 +185,13 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     ladder:   { name: '121-Checkout-Leiter', desc: 'Ab 121: geschafft +1 – sonst −1 oder stehen bleiben', best: 'max' },
     doubles:  { name: 'Doppel-Training', desc: 'Alle Doppel oder Lieblingsdoppel – Trefferquote', best: 'max' },
     scoring:  { name: 'Triple-Training', desc: 'Mind. 3 Triple aussuchen, je 10+ Aufnahmen – Triple-Quote', best: 'max' },
-    bull500:  { name: 'Bull 500', desc: 'Erst Bull treffen (zählt nicht), dann nur auf die 20 bis genau 500', best: 'min' },
+    bull500:  { name: 'Bull 500', desc: 'Erst Bull treffen (zählt nicht), dann zählt jedes Feld bis 500', best: 'min' },
     catch40:  { name: 'Catch 40', desc: '61 bis 100 auschecken – 3, 6 oder 9 Darts je Zahl', best: 'max' },
     twodart:  { name: '2-Dart-Finishes', desc: 'Alle 2-Dart-Finishes 41–110 ab Wunschzahl – 3, 6 oder 9 Darts', best: 'max' },
     randcheck:{ name: 'Zufalls-Checkouts', desc: 'Zufällige 2-Dart-Finishes (z. B. 15) – 3, 6 oder 9 Darts', best: 'max' },
     beat:     { name: 'Beat the Score', desc: 'Vorgänger überbieten, sonst ein Leben weg', best: 'sum' },
-    flow:     { name: 'Darts Flow', desc: 'TVR-Flow: je Runde 20, 19, 18, Bull, D16/D8/D4, D20/D10/D5 – ab 100 Bonus-Strich', best: 'max' },
+    flow:     { name: 'Darts Flow', desc: 'TVR-Flow: 20, 19, 18, 16, 10 und Bull – nur Single-Treffer zählen', best: 'max' },
+    c201:     { name: '201 Challenge', desc: '201 in 12 Darts auschecken – geschafft +10, sonst −1', best: 'max' },
     gotcha:   { name: 'Gotcha', desc: 'Genau auf 301 – gleicher Stand schickt den Gegner auf 0', best: 'sum' }
   };
   // Ziele für Halve It / Bermuda: Zahl, 'D' = beliebiges Doppel, 'T' = beliebiges Triple, 25 = Bull
@@ -211,12 +212,15 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     if (mode === 'Eigenes Doppel') { for (i = 0; i < 10; i++) s.push(own || 20); return s; }
     var nums = String(mode).match(/\d+/g) || ['20'];
     if (nums.length === 1) { for (i = 0; i < 10; i++) s.push(+nums[0]); return s; }
-    for (k = 0; k < nums.length; k++) for (i = 0; i < 3; i++) s.push(+nums[k]);
+    // Gruppe (z. B. D12/D6/D3): je Aufnahme reihum ein Dart auf jedes Doppel, 3 × so viele Aufnahmen wie Doppel
+    for (i = 0; i < nums.length * 3; i++) s.push(nums.map(Number));
     return s;
   }
   function curDbl() { return dblSeq(G.opts.dbl, G.opts.dn); }
   function dblName(o) { return o.dbl === 'Eigenes Doppel' ? dLabel(o.dn || 20) : o.dbl; }
   function dLabel(n) { return n === 25 ? 'Bull' : 'D' + n; }
+  // Ziel-Doppel für den k-ten Dart einer Aufnahme (Gruppen: reihum)
+  function dblAt(entry, k) { return Array.isArray(entry) ? entry[k % entry.length] : entry; }
   // Alle Zahlen, die mit 2 Darts (Double Out) gecheckt werden können: 41–98, 100, 101, 104, 107, 110
   var TWO = (function () {
     var single = {}, dbl = [], out = [], i, v;
@@ -225,10 +229,9 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     for (v = 41; v <= 170; v++) for (i = 0; i < dbl.length; i++) if (single[v - dbl[i]]) { out.push(v); break; }
     return out;
   })();
-  // Darts Flow: 6 Stationen je Runde, je 3 Darts (Doppel: je ein Dart auf jedes Doppel)
-  var FLOW = [['20', '20', '20'], ['19', '19', '19'], ['18', '18', '18'], ['Bull', 'Bull', 'Bull'], ['D16', 'D8', 'D4'], ['D20', 'D10', 'D5']];
-  var FLOWN = ['20', '19', '18', 'Bull', 'D16 · D8 · D4', 'D20 · D10 · D5'];
-  var FLOW_BONUS = 100;
+  // Darts Flow: 6 Felder, je Aufnahme 3 Darts aufs Feld; nur Single zählt (Bull: 25 und 50)
+  var FLOWN = ['20', '19', '18', '16', '10', 'Bull'];
+  var FLOW_ORDERS = ['3 pro Zahl', 'Straight'];
   var CD_DEF = { checkout: 3, ladder: 9, catch40: 6, twodart: 6, randcheck: 6 };
   function visMax() { return Math.max(1, Math.round((G.opts.cd || (isCatch(G.game) ? 6 : 9)) / 3)); }
   function tsetOf() { return G.opts.tset || [G.opts.tz || 20]; }
@@ -244,9 +247,9 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
   }
   function pct(a, b) { return b ? Math.round(a / b * 1000) / 10 : 0; }
 
-  var names = [], results = [];
+  var names = [], results = [], dartMult = 1;
   var screen = 'menu';
-  var setup = { game: 'jdc', players: [], nums: {}, atc: 'Single', start: 121, rounds: 10, own: 'nichts', sh: 20, att: 10, dbl: 'Alle Doppel', tz: 20, tr: 10, tset: [20, 19, 18], cdm: { checkout: 3, ladder: 9, catch40: 6, twodart: 6, randcheck: 6 }, c40: 40, lives: 3, gt: 301, cs: 41, cn: 15, lm: '−1 zurück', fr: 12, dn: 18, b5t: 20, b5m: 'genau 500', b5u: '1. Dart der Aufnahme' };
+  var setup = { game: 'jdc', players: [], nums: {}, atc: 'Single', start: 121, rounds: 10, own: 'nichts', sh: 20, att: 10, dbl: 'Alle Doppel', tz: 20, tr: 10, tset: [20, 19, 18], cdm: { checkout: 3, ladder: 9, catch40: 6, twodart: 6, randcheck: 6 }, c40: 40, lives: 3, gt: 301, cs: 41, cn: 15, lm: '−1 zurück', fr: 12, dn: 18, b5m: 'genau 500', b5u: '1. Dart der Aufnahme', b5b: 'Nein', atcn: 1, atcd: 'Vorwärts', coa: 15, c2m: 'Versuche', c2n: 20, c2l: 5, fmode: {} };
   var G = null;            // laufendes Spiel
   var undo = [];
   var typed = '';
@@ -338,14 +341,15 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     var g = { game: cfg.game, opts: {}, players: [], cur: 0, round: 1, visit: [], finished: false, saved: false, winner: -1, bannerId: 0, banner: '' };
     var i;
     for (i = 0; i < cfg.players.length; i++) g.players.push({ name: cfg.players[i] });
-    if (g.game === 'atc') g.opts.mode = cfg.atc;
-    if (g.game === 'checkout') g.opts.start = cfg.start;
+    if (g.game === 'atc') { g.opts.mode = cfg.atc; g.opts.atcn = cfg.atcn || 1; g.opts.atcd = cfg.atcd || 'Vorwärts'; }
+    if (g.game === 'checkout') { g.opts.start = cfg.start; g.opts.coa = cfg.coa || 15; }
     if (g.game === 'countup') g.opts.rounds = cfg.rounds;
     if (g.game === 'killer') g.opts.own = cfg.own;
     g.opts.sh = 20; g.opts.att = cfg.att; g.opts.dbl = cfg.dbl; g.opts.tz = cfg.tz; g.opts.tr = cfg.tr; g.opts.tset = (cfg.tset || [20, 19, 18]).slice();
     g.opts.cd = (cfg.cdm && cfg.cdm[cfg.game]) || CD_DEF[cfg.game] || 9;
     g.opts.c40 = cfg.c40; g.opts.lives = cfg.lives; g.opts.gt = cfg.gt; g.opts.cs = cfg.cs; g.opts.cn = cfg.cn; g.opts.lm = cfg.lm; g.opts.fr = cfg.fr || 12; g.opts.dn = cfg.dn;
-    g.opts.b5t = cfg.b5t || 20; g.opts.b5m = (500 % g.opts.b5t === 0) ? cfg.b5m : '500 oder mehr'; g.opts.b5u = cfg.b5u;
+    g.opts.b5m = cfg.b5m || 'genau 500'; g.opts.b5u = cfg.b5u; g.opts.b5b = cfg.b5b || 'Nein';
+    if (g.game === 'c201') { g.opts.c2m = cfg.c2m || 'Versuche'; g.opts.c2n = cfg.c2m === 'Leben' ? (cfg.c2l || 5) : (cfg.c2n || 20); }
     if (isCatch(g.game)) g.seq = catchSeq(cfg);
     if (g.game === 'ladder') g.opts.start = 121;
     g.cfg = clone(cfg); g.bar = 0;
@@ -355,9 +359,10 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
       var p;
       switch (g.game) {
         case 'jdc': p = { step: 0, score: 0, parts: [0, 0, 0], sh: 0, dhits: 0 }; break;
-        case 'atc': p = { target: 1, darts: 0, hits: 0, per: {} }; break;
+        case 'atc': p = { target: 1, cnt: 0, darts: 0, hits: 0, per: {} }; break;
         case 'bobs': p = { score: 27, target: 1, hits: 0, out: false, hl: [] }; break;
         case 'checkout': p = { target: cfg.start, attempt: 1, vis: 0, rem: cfg.start, checks: 0, best: 0, darts: 0, fails: 0, cdarts: 0 }; break;
+        case 'c201': p = { target: 201, attempt: 1, vis: 0, rem: 201, checks: 0, best: 0, darts: 0, fails: 0, cdarts: 0, lives: g.opts.c2m === 'Leben' ? g.opts.c2n : 0, busts: 0, tl: [] }; break;
         case 'countup': p = { round: 0, total: 0, vs: [] }; break;
         case 'cricket': p = { marks: { 15: 0, 16: 0, 17: 0, 18: 0, 19: 0, 20: 0, 25: 0 }, pts: 0, darts: 0, mk: 0, trip: 0, bulls: 0, closedAt: 0 }; break;
         case 'killer': p = { num: cfg.nums[cfg.players[i]], lives: 0, killer: false, out: false, place: 0, taken: 0, darts: 0, kc: 0, kd: 0 }; break;
@@ -369,8 +374,8 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
         case 'catch40': case 'twodart': case 'randcheck': p = { si: 0, num: g.seq[0], vis: 0, rem: g.seq[0], pts: 0, checks: 0, cdarts: 0, b: [0, 0, 0, 0], missed: [] }; break;
         case 'beat': p = { lives: cfg.lives || 3, out: false, place: 0, vs: [] }; break;
         case 'gotcha': p = { score: 0, got: 0, gotBy: 0, vs: [] }; break;
-        case 'flow': p = { r: 0, st: 0, hits: 0, darts: 0, per: {}, rh: [] }; break;
-        case 'bull500': p = { score: 0, unlocked: false, darts: 0, bullDarts: 0, hits: 0, trip: 0, busts: 0, vs0: 0, vp: [], dAfter: 0 }; break;
+        case 'flow': p = { r: 0, st: 0, hits: 0, darts: 0, per: {}, rh: [], order: (cfg.fmode && cfg.fmode[cfg.players[i]]) || '3 pro Zahl' }; break;
+        case 'bull500': p = { score: 0, unlocked: false, needBull: false, darts: 0, bullDarts: 0, hits: 0, trip: 0, busts: 0, vs0: 0, vp: [], dAfter: 0, finDarts: 0 }; break;
       }
       p.done = false;
       g.pd.push(p);
@@ -385,12 +390,12 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
       case 'jdc': return JDC_STEPS[p.step].t === 'sh' ? 'mult' : 'hit';
       case 'atc': return 'hit';
       case 'bobs': return 'count';
-      case 'checkout': case 'countup': return 'score';
+      case 'checkout': case 'countup': case 'c201': return 'score';
       case 'cricket': return 'cricket';
       case 'killer': return 'killer';
       case 'shanghai': case 'scoring': return 'mult';
       case 'doubles': case 'flow': return 'hit';
-      case 'bull500': return G.pd[G.cur].unlocked ? 'mult' : 'hit';
+      case 'bull500': return G.pd[G.cur].unlocked && !G.pd[G.cur].needBull ? 'dart' : 'hit';
       default: return 'score';
     }
   }
@@ -398,10 +403,11 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     var p = G.pd[G.cur];
     if (G.game === 'jdc') return JDC_STEPS[p.step].n;
     if (G.game === 'shanghai') return p.num;
-    if (G.game === 'bull500') return G.opts.b5t;
     return tsetOf()[Math.min(p.ti || 0, tsetOf().length - 1)];
   }
 
+  // Around the Clock: Position 1–21 → Feld (rückwärts 20 … 1, Bull immer zum Schluss)
+  function atcField(pos) { return pos >= 21 ? 21 : (G && G.opts.atcd === 'Rückwärts' ? 21 - pos : pos); }
   function atcLabel(t, mode) {
     var pre = mode === 'Double' ? 'D' : (mode === 'Triple' ? 'T' : '');
     if (t === 21) return mode === 'Double' ? 'Bull' : 'Bull';
@@ -418,7 +424,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
         if (st.t === 'sh') return String(st.n);
         var tg = st.g[Math.min(k, st.g.length - 1)];
         return tg === 25 ? 'Bull' : 'D' + tg;
-      case 'atc': return 'Ziel ' + atcLabel(p.target, G.opts.mode);
+      case 'atc': return 'Ziel ' + atcLabel(atcField(p.target), G.opts.mode) + (G.opts.atcn > 1 ? ' (' + (p.cnt + 1) + '/' + G.opts.atcn + ')' : '');
       case 'bobs': return bobsLabel(p.target);
       case 'checkout': return String(p.rem);
       case 'countup': return 'Runde ' + (p.round + 1) + '/' + G.opts.rounds;
@@ -427,13 +433,14 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
       case 'shanghai': return String(p.num);
       case 'halveit': case 'bermuda': return hvLabel(HALVE[G.game][p.idx]);
       case 'ladder': return String(p.rem);
-      case 'doubles': return dLabel(curDbl()[p.vi]);
+      case 'doubles': return dLabel(dblAt(curDbl()[p.vi], k));
+      case 'c201': return String(p.rem);
       case 'scoring': return 'T' + multNum();
       case 'catch40': case 'twodart': case 'randcheck': return String(p.rem);
       case 'beat': return G.bar ? 'mehr als ' + G.bar : 'vorlegen';
       case 'gotcha': return 'Rest ' + (G.opts.gt - p.score);
-      case 'flow': return FLOW[p.st][Math.min(k, 2)];
-      case 'bull500': return p.unlocked ? 'auf ' + G.opts.b5t + ' · noch ' + (500 - p.score) : 'Bull';
+      case 'flow': return FLOWN[p.st];
+      case 'bull500': return p.needBull ? 'Bull zum Abschluss' : (p.unlocked ? 'noch ' + Math.max(0, 500 - p.score) : 'Bull');
     }
     return '';
   }
@@ -444,22 +451,23 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
       case 'jdc':
         var st = JDC_STEPS[p.step];
         return ['Teil 1 · Shanghai 10–15', 'Teil 2 · Doppel 1–20 + Bull', 'Teil 3 · Shanghai 15–20'][st.part];
-      case 'atc': return 'Modus ' + G.opts.mode + ' · Runde ' + G.round;
+      case 'atc': return G.opts.mode + (G.opts.atcn > 1 ? ' · je ' + G.opts.atcn + '×' : '') + (G.opts.atcd === 'Rückwärts' ? ' · rückwärts' : '') + ' · Runde ' + G.round;
       case 'bobs': return 'Runde ' + G.round;
-      case 'checkout': return 'ab ' + G.opts.start + ' · ' + (G.opts.cd || 9) + ' Darts · Versuch ' + p.attempt + '/10' + (visMax() > 1 ? ' · Aufnahme ' + (p.vis + 1) + '/' + visMax() : '');
+      case 'checkout': return 'ab ' + G.opts.start + ' · ' + (G.opts.cd || 9) + ' Darts · Versuch ' + p.attempt + '/' + G.opts.coa + (visMax() > 1 ? ' · Aufnahme ' + (p.vis + 1) + '/' + visMax() : '');
+      case 'c201': return 'Ziel ' + p.target + ' · ' + (G.opts.c2m === 'Leben' ? p.lives + ' Leben' : 'Versuch ' + p.attempt + '/' + G.opts.c2n) + ' · Aufnahme ' + (p.vis + 1) + '/4';
       case 'countup': return G.opts.rounds + ' Aufnahmen';
       case 'cricket': return 'Runde ' + G.round;
       case 'killer': return 'Runde ' + G.round;
       case 'shanghai': return 'Runde ' + p.num + '/' + G.opts.sh;
       case 'halveit': case 'bermuda': return 'Ziel ' + (p.idx + 1) + '/' + HALVE[G.game].length;
       case 'ladder': return 'Versuch ' + p.attempt + '/' + G.opts.att + ' · Aufnahme ' + (p.vis + 1) + '/' + visMax();
-      case 'doubles': return dblName(G.opts) + ' · Aufnahme ' + (p.vi + 1) + '/' + curDbl().length;
+      case 'doubles': return dblName(G.opts) + ' · Aufnahme ' + (p.vi + 1) + '/' + curDbl().length + (Array.isArray(curDbl()[p.vi]) ? ' · reihum' : '');
       case 'scoring': return 'Triple ' + ((p.ti || 0) + 1) + '/' + tsetOf().length + ' · Aufnahme ' + (p.visits + 1) + '/' + G.opts.tr;
       case 'catch40': case 'twodart': case 'randcheck': return 'Zahl ' + (p.si + 1) + '/' + G.seq.length + ' · Aufnahme ' + (p.vis + 1) + '/' + visMax() + (G.game === 'randcheck' && G.seq.length - p.si > 1 ? ' · danach ' + G.seq.slice(p.si + 1, p.si + 4).join(', ') + (G.seq.length - p.si > 4 ? ' …' : '') : '');
       case 'beat': return 'Runde ' + G.round + ' · ' + G.opts.lives + ' Leben';
       case 'gotcha': return 'genau ' + G.opts.gt + ' · Runde ' + G.round;
-      case 'flow': return 'Runde ' + (p.r + 1) + '/' + G.opts.fr + ' · ' + FLOWN[p.st];
-      case 'bull500': return (p.unlocked ? 'Punkte auf die ' + G.opts.b5t : 'Erst Bull treffen' + (G.opts.b5u === 'beliebiger Dart' ? '' : ' – mit dem 1. Dart')) + ' · ' + (G.opts.b5m === 'genau 500' ? 'genau 500' : '500 oder mehr');
+      case 'flow': return flowInfo(p);
+      case 'bull500': return (p.needBull ? 'Zum Abschluss Bull treffen' : (p.unlocked ? 'Jedes Feld zählt' : 'Erst Bull treffen' + (G.opts.b5u === 'beliebiger Dart' ? '' : ' – mit dem 1. Dart'))) + ' · ' + (G.opts.b5m === 'genau 500' ? 'genau 500' : '500 oder mehr') + (G.opts.b5b === 'Ja' ? ' · Bull-Abschluss' : '');
     }
     return '';
   }
@@ -474,7 +482,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
         break;
       case 'atc':
         big = p.done ? '✓' : (p.target - 1) + '/21';
-        small = (p.done ? 'fertig' : 'Ziel ' + atcLabel(p.target, G.opts.mode)) + ' · ' + p.darts + ' Darts';
+        small = (p.done ? 'fertig' : 'Ziel ' + atcLabel(atcField(p.target), G.opts.mode) + (G.opts.atcn > 1 ? ' ' + p.cnt + '/' + G.opts.atcn : '')) + ' · ' + p.darts + ' Darts';
         break;
       case 'bobs':
         big = p.score;
@@ -482,7 +490,11 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
         break;
       case 'checkout':
         big = p.done ? p.checks : p.rem;
-        small = p.done ? 'Checks · höchster ' + (p.best || '–') : 'Ziel ' + p.target + ' · Versuch ' + p.attempt + '/10 · Checks ' + p.checks;
+        small = p.done ? 'Checks · höchster ' + (p.best || '–') : 'Ziel ' + p.target + ' · Versuch ' + p.attempt + '/' + G.opts.coa + ' · Checks ' + p.checks;
+        break;
+      case 'c201':
+        big = p.done ? (p.best || '–') : p.rem;
+        small = p.done ? 'höchster Check · ' + p.checks + ' Checks' : 'Ziel ' + p.target + ' · ' + (G.opts.c2m === 'Leben' ? p.lives + ' Leben' : 'Versuch ' + p.attempt + '/' + G.opts.c2n) + ' · bester ' + (p.best || '–');
         break;
       case 'countup':
         big = p.total;
@@ -512,7 +524,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
         break;
       case 'doubles':
         big = fmt(pct(p.hits, p.darts), 0) + '%';
-        small = p.hits + '/' + p.darts + ' Treffer' + (p.done ? ' · fertig' : ' · ' + dLabel(curDbl()[p.vi]));
+        small = p.hits + '/' + p.darts + ' Treffer' + (p.done ? ' · fertig' : ' · ' + (Array.isArray(curDbl()[p.vi]) ? curDbl()[p.vi].map(dLabel).join('→') : dLabel(curDbl()[p.vi])));
         break;
       case 'scoring':
         big = p.tr;
@@ -528,11 +540,11 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
         break;
       case 'bull500':
         big = p.score;
-        small = (p.unlocked ? 'noch ' + Math.max(0, 500 - p.score) : 'Bull fehlt noch') + ' · ' + p.darts + ' Darts' + (p.busts ? ' · ' + p.busts + '× überworfen' : '');
+        small = (p.needBull ? 'jetzt Bull zum Abschluss' : (p.unlocked ? 'noch ' + Math.max(0, 500 - p.score) : 'Bull fehlt noch')) + ' · ' + p.darts + ' Darts' + (p.busts ? ' · ' + p.busts + '× überworfen' : '');
         break;
       case 'flow':
         big = p.hits;
-        small = (p.done ? 'fertig' : 'Runde ' + (p.r + 1) + '/' + G.opts.fr + ' · ' + FLOWN[p.st]) + ' · ' + fmt(pct(p.hits, p.darts), 0) + '%' + (p.hits >= FLOW_BONUS ? ' · Bonus ✓' : '');
+        small = (p.done ? 'fertig' : flowInfo(p)) + ' · ' + fmt(pct(p.hits, p.darts), 0) + '%';
         break;
       case 'gotcha':
         big = p.score;
@@ -625,11 +637,14 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
   }
 
   function atcHit(h) {
-    var p = G.pd[G.cur];
+    var p = G.pd[G.cur], f = atcField(p.target), need = G.opts.atcn || 1;
     p.darts++;
-    G.visit.push({ h: h, l: h ? atcLabel(p.target, G.opts.mode) : '–' });
-    p.per = p.per || {}; p.per[p.target] = (p.per[p.target] || 0) + 1;
-    if (h) { p.hits++; p.target++; if (p.target > 21) { p.done = true; banner(G.players[G.cur].name + ' fertig in ' + p.darts + ' Darts'); } }
+    G.visit.push({ h: h, l: h ? atcLabel(f, G.opts.mode) : '–' });
+    p.per = p.per || {}; p.per[f] = (p.per[f] || 0) + 1;
+    if (h) {
+      p.hits++; p.cnt = (p.cnt || 0) + 1;
+      if (p.cnt >= need) { p.cnt = 0; p.target++; if (p.target > 21) { p.done = true; banner(G.players[G.cur].name + ' fertig in ' + p.darts + ' Darts'); } }
+    }
     if (p.done || G.visit.length === 3) endVisit();
   }
 
@@ -658,14 +673,14 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     if (p.vis >= visMax()) {
       p.fails = (p.fails || 0) + 1;
       if (G.game === 'ladder') { if (G.opts.lm !== 'bleibt stehen' && p.target > 2) p.target--; }
-      else if (p.target > G.opts.start) p.target--;
+      // Checkout-Training: Die Zahl bleibt stehen, bis sie gecheckt ist
       nextAttempt(p);
     }
     endVisit();
   }
   function nextAttempt(p) {
     p.attempt++; p.vis = 0; p.rem = p.target;
-    var max = G.game === 'ladder' ? G.opts.att : 10;
+    var max = G.game === 'ladder' ? G.opts.att : (G.opts.coa || 15);
     if (p.attempt > max) { p.attempt = max; p.done = true; }
   }
 
@@ -781,7 +796,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
   }
   // Doppel-Training: Treffer/Daneben je Dart
   function dblHit(h) {
-    var p = G.pd[G.cur], seq = curDbl(), t = seq[p.vi];
+    var p = G.pd[G.cur], seq = curDbl(), t = dblAt(seq[p.vi], G.visit.length);
     G.visit.push({ l: h ? dLabel(t) : '–' });
     p.darts++; if (h) p.hits++;
     p.per = p.per || {}; var e = p.per[t] || (p.per[t] = { h: 0, d: 0 }); e.d++; if (h) e.h++;
@@ -793,24 +808,37 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
   function b5Bull(h) {
     var p = G.pd[G.cur];
     if (!G.visit.length) p.vs0 = p.score;
+    if (p.needBull) {
+      // Abschluss: nach 500 muss Bull (25 oder 50) getroffen werden
+      G.visit.push({ l: h ? 'Bull' : '–' }); p.darts++; p.finDarts++;
+      if (h) { G.winner = G.cur; G.finished = true; p.done = true; p.vp.push(p.score - p.vs0); banner(G.players[G.cur].name + ' schafft es mit ' + p.darts + ' Darts!'); finish(); return; }
+      if (G.visit.length < 3) return;
+      p.vp.push(p.score - p.vs0); endVisit(); return;
+    }
     G.visit.push({ l: h ? 'Bull' : '–' });
     p.darts++; p.bullDarts++;
-    if (h) { p.unlocked = true; banner(G.players[G.cur].name + ': Bull! Punkte freigeschaltet'); }
+    if (h) { p.unlocked = true; banner(G.players[G.cur].name + ': Bull! Jetzt zählt jedes Feld'); }
     else if (G.opts.b5u !== 'beliebiger Dart') { toast('Kein Bull – Aufnahme vorbei'); p.vp.push(0); endVisit(); return; }
     if (G.visit.length < 3) return;
     p.vp.push(0); endVisit();
   }
-  function b5Mult(m) {
-    var p = G.pd[G.cur], n = G.opts.b5t, pts = m * n, exact = G.opts.b5m === 'genau 500';
+  // Bull 500: nach dem Freischalten zählt jeder Dart (n = Zahl 1–20, 25, 50; m = Multiplikator)
+  function b5Dart(n, m) {
+    var p = G.pd[G.cur], pts = n === 25 || n === 50 ? n : n * m, exact = G.opts.b5m === 'genau 500';
     if (!G.visit.length) p.vs0 = p.score;
-    G.visit.push({ m: m, l: m ? ['', 'S', 'D', 'T'][m] + n : '–' });
-    p.darts++; p.dAfter++; if (m) p.hits++; if (m === 3) p.trip++;
+    G.visit.push({ l: !n ? '–' : (n === 25 ? '25' : (n === 50 ? 'Bull' : ['', 'S', 'D', 'T'][m] + n)) });
+    p.darts++; p.dAfter++; if (pts) p.hits++; if (m === 3 && n <= 20) p.trip++;
     if (exact && p.score + pts > 500) {
       p.score = p.vs0; p.busts++; p.vp.push(0);
       toast('Überworfen – zurück auf ' + p.score); endVisit(); return;
     }
     p.score += pts;
-    if (p.score >= 500) {
+    if ((exact && p.score === 500) || (!exact && p.score >= 500)) {
+      if (G.opts.b5b === 'Ja') {
+        p.needBull = true; banner(G.players[G.cur].name + ': ' + p.score + '! Jetzt Bull zum Abschluss');
+        if (G.visit.length < 3) return;
+        p.vp.push(p.score - p.vs0); endVisit(); return;
+      }
       p.vp.push(p.score - p.vs0);
       G.winner = G.cur; G.finished = true; p.done = true;
       banner(G.players[G.cur].name + ' erreicht ' + p.score + ' mit ' + p.darts + ' Darts!'); finish(); return;
@@ -818,20 +846,56 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     if (G.visit.length < 3) return;
     p.vp.push(p.score - p.vs0); endVisit();
   }
-  // Darts Flow: Treffer/Daneben je Dart, 1 Punkt je Treffer
+  // Darts Flow: Treffer/Daneben je Dart, 1 Punkt je Treffer (nur Single; Bull: 25 und 50)
+  // Ablauf je Spieler: „3 pro Zahl“ = je Runde alle 6 Felder; „Straight“ = alle Runden auf ein Feld, dann das nächste
+  function flowInfo(p) {
+    if (p.order === 'Straight') return FLOWN[p.st] + ' · Aufnahme ' + (p.r + 1) + '/' + G.opts.fr + ' · Feld ' + (p.st + 1) + '/' + FLOWN.length + ' (Straight)';
+    return 'Runde ' + (p.r + 1) + '/' + G.opts.fr + ' · ' + FLOWN[p.st];
+  }
   function flowHit(h) {
-    var p = G.pd[G.cur], lab = FLOW[p.st][G.visit.length], name = FLOWN[p.st];
-    G.visit.push({ l: h ? lab : '–' });
+    var p = G.pd[G.cur], name = FLOWN[p.st];
+    G.visit.push({ l: h ? name : '–' });
     p.darts++; if (h) p.hits++;
     p.per = p.per || {}; p.rh = p.rh || [];
     var e = p.per[name] || (p.per[name] = { h: 0, d: 0 }); e.d++; if (h) e.h++;
-    if (p.st >= 4) { var e2 = p.per[lab] || (p.per[lab] = { h: 0, d: 0 }); e2.d++; if (h) e2.h++; }
-    p.rh[p.r] = (p.rh[p.r] || 0) + (h ? 1 : 0);
-    if (h && p.hits === FLOW_BONUS) banner(G.players[G.cur].name + ': 100 Punkte – Bonus-Strich!');
+    var rnd = p.order === 'Straight' ? p.r : p.r; p.rh[rnd] = (p.rh[rnd] || 0) + (h ? 1 : 0);
     if (G.visit.length < 3) return;
-    p.st++;
-    if (p.st >= FLOW.length) { p.st = 0; p.r++; if (p.r >= G.opts.fr) { p.r = G.opts.fr - 1; p.st = FLOW.length - 1; p.done = true; } }
+    if (p.order === 'Straight') {
+      p.r++;
+      if (p.r >= G.opts.fr) { p.r = 0; p.st++; if (p.st >= FLOWN.length) { p.st = FLOWN.length - 1; p.r = G.opts.fr - 1; p.done = true; } }
+    } else {
+      p.st++;
+      if (p.st >= FLOWN.length) { p.st = 0; p.r++; if (p.r >= G.opts.fr) { p.r = G.opts.fr - 1; p.st = FLOWN.length - 1; p.done = true; } }
+    }
     endVisit();
+  }
+  // 201 Challenge: Ziel in 4 Aufnahmen (12 Darts) auschecken, Double Out. Geschafft +10, nicht geschafft −1.
+  function c201Score(v, forceBust, d) {
+    var p = G.pd[G.cur], rest = p.rem - v;
+    p.vis++;
+    if (d > 0) {
+      p.darts += d; p.checks++; p.cdarts += (p.vis - 1) * 3 + d;
+      if (p.target > p.best) p.best = p.target;
+      p.tl.push(p.target);
+      banner(G.players[G.cur].name + ' checkt ' + p.target + '! Nächstes Ziel ' + (p.target + 10));
+      p.target += 10; c201Next(p, true); endVisit(); return;
+    }
+    p.darts += 3;
+    if (forceBust || rest < 0 || rest === 1 || rest === 0) { p.busts++; toast('Überworfen – Aufnahme zählt nicht'); }
+    else p.rem = rest;
+    if (p.vis >= 4) {
+      p.fails++; p.tl.push(-p.target);
+      if (p.target > 2) p.target--;
+      if (G.opts.c2m === 'Leben') { p.lives--; toast('Nicht geschafft – noch ' + p.lives + ' Leben'); }
+      c201Next(p, false);
+    }
+    endVisit();
+  }
+  function c201Next(p, ok) {
+    p.vis = 0; p.rem = p.target;
+    if (G.opts.c2m === 'Leben') { if (p.lives <= 0) p.done = true; return; }
+    p.attempt++;
+    if (p.attempt > G.opts.c2n) { p.attempt = G.opts.c2n; p.done = true; }
   }
   // Halve It / Bermuda: Punkte auf das Ziel, 0 = halbiert
   function halveScore(v) {
@@ -921,6 +985,11 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
       if (cp.rem - v === 0) { askDarts(v, cp.num, catchScore); return; }
       pushUndo(); catchScore(v, false, 0); after(); return;
     }
+    if (G.game === 'c201') {
+      var cq = G.pd[G.cur];
+      if (cq.rem - v === 0) { askDarts(v, cq.target, c201Score); return; }
+      pushUndo(); c201Score(v); after(); return;
+    }
     if (G.game === 'checkout' || G.game === 'ladder') {
       var p = G.pd[G.cur], rest = p.rem - v;
       if (rest === 0) { askDarts(v, p.target, checkoutScore); return; }
@@ -935,7 +1004,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
   function restOf() {
     if (inputKind() !== 'score') return null;
     var p = G.pd[G.cur];
-    if (G.game === 'checkout' || G.game === 'ladder' || isCatch(G.game)) return p.rem;
+    if (G.game === 'checkout' || G.game === 'ladder' || G.game === 'c201' || isCatch(G.game)) return p.rem;
     if (G.game === 'gotcha') return G.opts.gt - p.score;
     return null;
   }
@@ -956,9 +1025,10 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     var p = G.pd[i], r = { name: G.players[i].name, game: G.game, variant: '', score: 0, detail: '' };
     switch (G.game) {
       case 'jdc': r.score = p.score; r.detail = 'T1 ' + p.parts[0] + ' · T2 ' + p.parts[1] + ' · T3 ' + p.parts[2] + ' · Shanghai ' + p.sh; break;
-      case 'atc': r.variant = G.opts.mode; r.score = p.darts; r.detail = p.darts + ' Darts'; break;
+      case 'atc': r.variant = G.opts.mode + (G.opts.atcn > 1 ? ' · ' + G.opts.atcn + '×' : '') + (G.opts.atcd === 'Rückwärts' ? ' · rückwärts' : ''); r.score = p.darts; r.detail = p.darts + ' Darts'; break;
       case 'bobs': r.score = p.out ? 0 : p.score; r.detail = p.out ? 'ausgeschieden bei ' + bobsLabel(p.target) : p.hits + ' Treffer'; break;
-      case 'checkout': r.variant = 'ab ' + G.opts.start + ' · ' + (G.opts.cd || 9) + ' Darts'; r.score = p.checks; r.detail = 'höchster Check ' + (p.best || '–'); break;
+      case 'checkout': r.variant = 'ab ' + G.opts.start + ' · ' + (G.opts.cd || 9) + ' Darts · ' + G.opts.coa + ' Vers.'; r.score = p.checks; r.detail = 'höchster Check ' + (p.best || '–'); break;
+      case 'c201': r.variant = G.opts.c2m === 'Leben' ? G.opts.c2n + ' Leben' : G.opts.c2n + ' Versuche'; r.score = p.best; r.detail = p.checks + ' Checks · Endziel ' + p.target; break;
       case 'countup': r.variant = G.opts.rounds + ' Aufnahmen'; r.score = p.total; r.detail = 'Ø ' + fmt(p.total / G.opts.rounds, 1); break;
       case 'cricket': r.score = p.darts ? Math.round(p.mk / (p.darts / 3) * 100) / 100 : 0; r.detail = (G.winner === i && G.players.length > 1 ? 'Sieg · ' : '') + p.pts + ' Punkte · ' + p.darts + ' Darts'; r.variant = G.players.length === 1 ? 'Solo' : ''; break;
       case 'killer': r.score = G.winner === i ? 1 : 0; r.detail = 'Platz ' + (p.place || '?') + ' · ' + p.taken + ' Leben genommen'; break;
@@ -972,10 +1042,11 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
       case 'randcheck': r.variant = G.seq.length + ' Zahlen'; if (G.opts.cd && G.opts.cd !== 6) r.variant += ' · ' + G.opts.cd + ' Darts'; r.score = p.pts; r.detail = p.checks + ' von ' + G.seq.length + ' gecheckt'; break;
       case 'beat': r.score = G.winner === i ? 1 : 0; r.detail = 'Platz ' + (p.place || '?'); break;
       case 'bull500':
-        if (G.winner !== i) { r.variant = 'auf ' + G.opts.b5t; r.score = p.score; r.disp = p.score + ' Pkt.'; r.noSave = true; r.detail = p.unlocked ? 'nicht ins Ziel gekommen' : 'kein Bull'; break; }
-        r.variant = 'auf ' + G.opts.b5t + (G.opts.b5m === 'genau 500' ? ' · genau 500' : '') + (G.opts.b5u === 'beliebiger Dart' ? ' · Bull frei' : '');
+        var b5v = 'alle Felder' + (G.opts.b5m === 'genau 500' ? ' · genau 500' : '') + (G.opts.b5u === 'beliebiger Dart' ? ' · Bull frei' : '') + (G.opts.b5b === 'Ja' ? ' · Bull-Abschluss' : '');
+        if (G.winner !== i) { r.variant = b5v; r.score = p.score; r.disp = p.score + ' Pkt.'; r.noSave = true; r.detail = p.unlocked ? 'nicht ins Ziel gekommen' : 'kein Bull'; break; }
+        r.variant = b5v;
         r.score = p.darts; r.detail = 'Bull nach ' + p.bullDarts + ' Darts' + (p.busts ? ' · ' + p.busts + '× überworfen' : '') + (G.players.length > 1 ? ' · Sieg' : ''); break;
-      case 'flow': r.variant = G.opts.fr + ' Runden'; r.score = p.hits; r.detail = (p.hits >= FLOW_BONUS ? 'Bonus-Strich · ' : '') + 'Quote ' + fmt(pct(p.hits, p.darts), 0) + ' %'; break;
+      case 'flow': r.variant = G.opts.fr + ' Runden · 20-19-18-16-10-Bull'; r.score = p.hits; r.detail = p.order + ' · Quote ' + fmt(pct(p.hits, p.darts), 0) + ' %'; break;
       case 'gotcha': r.score = G.winner === i ? 1 : 0; r.detail = (G.winner === i ? 'Sieg' : 'Stand ' + p.score) + (p.got ? ' · ' + p.got + '× erwischt' : ''); break;
     }
     return r;
@@ -1032,6 +1103,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
       case 'atc':
         var mx = 0, mt = 0; for (k in (p.per || {})) if (p.per[k] > mx) { mx = p.per[k]; mt = +k; }
         add('Darts gesamt', p.darts); add('Trefferquote', q(p.hits, p.darts)); add('Meiste Darts für', mt ? atcLabel(mt, G.opts.mode) + ' (' + mx + ')' : '–');
+        if (G.opts.atcn > 1 || G.opts.atcd === 'Rückwärts') add('Variante', (G.opts.atcn > 1 ? 'je Feld ' + G.opts.atcn + '× treffen' : '') + (G.opts.atcd === 'Rückwärts' ? (G.opts.atcn > 1 ? ' · ' : '') + 'rückwärts' : ''));
         break;
       case 'doubles':
         var bd = bestWorst(p.per || {}, dLabel);
@@ -1054,6 +1126,12 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
         add('Ø Darts pro Check', p.checks ? fmt(p.cdarts / p.checks, 1) : '–');
         add('Nicht gecheckt', (p.missed || []).length ? p.missed.join(', ') : '–');
         break;
+      case 'c201':
+        var t2 = p.checks + p.fails;
+        add('Höchster Check', p.best || '–'); add('Checkquote', p.checks + '/' + t2 + ' (' + q(p.checks, t2) + ')');
+        add('Ø Darts pro Check', p.checks ? fmt(p.cdarts / p.checks, 1) : '–'); add('Überworfen', p.busts); add('Endziel', p.target);
+        add('Verlauf', (p.tl || []).map(function (x) { return x > 0 ? x + ' ✓' : (-x) + ' ✗'; }).join(' · ') || '–');
+        break;
       case 'checkout': case 'ladder':
         var tries = p.checks + (p.fails || 0);
         add('Checkquote', p.checks + '/' + tries + ' (' + q(p.checks, tries) + ')'); add('Höchster Check', p.best || '–');
@@ -1071,23 +1149,15 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
         break;
       case 'bull500':
         add('Punkte', p.score); add('Darts gesamt', p.darts); add('Darts bis zum Bull', p.unlocked ? p.bullDarts : p.bullDarts + ' (kein Bull)');
-        add('Trefferquote auf die ' + G.opts.b5t, q(p.hits, p.dAfter)); add('Triples', p.trip);
+        add('Trefferquote (Punkte-Darts)', q(p.hits, p.dAfter)); add('Triples', p.trip); if (G.opts.b5b === 'Ja') add('Darts für den Bull-Abschluss', p.finDarts || '–');
         var vv = p.vp.slice(); if (vv.length) add('Ø Punkte pro Aufnahme', avg(vv)); add('Beste Aufnahme', maxOf(vv)); add('Überworfen', p.busts);
         break;
       case 'flow':
         add('Trefferquote', q(p.hits, p.darts));
         for (k = 0; k < FLOWN.length; k++) { var fe = (p.per || {})[FLOWN[k]]; add('Quote ' + FLOWN[k], fe ? q(fe.h, fe.d) + ' (' + fe.h + '/' + fe.d + ')' : '–'); }
-        var fd = {}, dl = ['D16', 'D8', 'D4', 'D20', 'D10', 'D5'];
-        for (k = 0; k < dl.length; k++) if (p.per && p.per[dl[k]]) fd[k] = p.per[dl[k]];
-        var fbw = bestWorst(fd, function (n) { return dl[n]; });
-        add('Bestes Doppel', fbw[0]); add('Schwächstes Doppel', fbw[1]);
         var rh = p.rh || [], fb = -1; for (k = 0; k < rh.length; k++) if (fb < 0 || rh[k] > rh[fb]) fb = k;
-        add('Beste Runde', fb >= 0 ? 'Runde ' + (fb + 1) + ' (' + rh[fb] + '/18)' : '–');
-        if (rh.length >= 4) { var hf = Math.floor(rh.length / 2); add('Ø 1. Hälfte / 2. Hälfte', avg(rh.slice(0, hf)) + ' / ' + avg(rh.slice(hf))); }
-        add('Bonus (ab ' + FLOW_BONUS + ')', p.hits >= FLOW_BONUS ? 'Strich ✓' : 'noch ' + (FLOW_BONUS - p.hits));
-        var nm = G.players[i].name.toLowerCase(), bc = 0;
-        for (k = 0; k < results.length; k++) { var rr = results[k]; if (rr.game === 'flow' && rr.name.toLowerCase() === nm && rr.score >= FLOW_BONUS && savedIds.indexOf(rr.id) < 0) bc++; }
-        add('Bonus-Striche gesamt', bc + (p.hits >= FLOW_BONUS ? 1 : 0));
+        if (p.order !== 'Straight') add('Beste Runde', fb >= 0 ? 'Runde ' + (fb + 1) + ' (' + rh[fb] + '/18)' : '–');
+        add('Ablauf', p.order);
         break;
       case 'gotcha':
         add('Ø pro Aufnahme', avg(p.vs)); add('Höchste Aufnahme', maxOf(p.vs)); add('Aufnahmen', (p.vs || []).length);
@@ -1140,8 +1210,12 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     var h = '<div class="scroll">' + (window.DART_PWA ? '<button class="big" data-a="match" style="margin:0 0 .8rem;background:#c9a227;border-color:#c9a227">🎯 X01-Spiel · 501 / 301 / 170</button>' : '') + challengeHTML() + plansHTML() + '<h2>Trainingsspiel wählen</h2><div class="games">';
     for (var k in GAMES) h += '<button data-game="' + k + '"' + (setup.game === k ? ' class="on"' : '') + '><b>' + esc(GAMES[k].name) + '</b><small>' + esc(GAMES[k].desc) + '</small></button>';
     h += '</div>';
-    if (setup.game === 'atc') h += optHTML('Modus', 'atc', ['Single', 'Double', 'Triple'], setup.atc);
-    if (setup.game === 'checkout') h += optHTML('Startwert', 'start', [61, 81, 101, 121], setup.start) + '<p class="note">10 Versuche. Je Versuch so viele Darts wie unten gewählt (3 = eine Aufnahme). Geschafft: Ziel +1, nicht geschafft: Ziel −1 (nicht unter Startwert). Double Out.</p>';
+    if (setup.game === 'atc') h += optHTML('Modus', 'atc', ['Single', 'Double', 'Triple'], setup.atc) + optHTML('Treffer je Feld', 'atcn', [1, 2, 3], setup.atcn) + optHTML('Richtung', 'atcd', ['Vorwärts', 'Rückwärts'], setup.atcd) +
+      '<p class="note">Vorwärts: 1 bis 20, rückwärts: 20 bis 1 – Bull immer zum Schluss. Jedes Feld muss so oft getroffen werden wie eingestellt, erst dann geht es weiter. Wertung: wenigste Darts.</p>';
+    if (setup.game === 'checkout') h += optHTML('Startwert', 'start', [61, 81, 101, 121], setup.start) + optHTML('Versuche', 'coa', [15, 20, 25, 30], setup.coa) + '<p class="note">Je Versuch so viele Darts wie unten gewählt (3 = eine Aufnahme). Geschafft: Ziel +1. Nicht geschafft: Die Zahl bleibt stehen, bis sie gecheckt ist. Double Out. Wertung: Anzahl Checks.</p>';
+    if (setup.game === 'c201') h += optHTML('Modus', 'c2m', ['Versuche', 'Leben'], setup.c2m) + (setup.c2m === 'Leben' ? optHTML('Leben', 'c2l', [3, 5], setup.c2l) : optHTML('Versuche', 'c2n', [10, 20, 30], setup.c2n)) +
+      '<p class="note">Start bei 201. Für jedes Ziel 4 Aufnahmen (12 Darts), Double Out. Geschafft: nächstes Ziel +10 (211, 221 …). Nicht geschafft: Ziel −1. Überworfen (zu viel, Rest 1 oder 0 ohne Doppel): Aufnahme zählt nicht, ist aber verbraucht. ' +
+      (setup.c2m === 'Leben' ? 'Leben-Modus: Jedes nicht geschaffte Ziel kostet ein Leben, ohne Leben ist Schluss.' : 'Gespielt werden so viele Ziele wie eingestellt.') + ' Wertung: höchstes gechecktes Ziel. Tipp: Rest eintippen und „Rest-Score“.</p>';
     if (setup.game === 'countup') h += optHTML('Aufnahmen', 'rounds', [10, 20, 30, 50], setup.rounds);
     if (setup.game === 'killer') h += '<p class="note">Alle starten mit 0 Leben. Treffer auf die eigene Zahl geben Leben: Single +1, Double +2, Triple +3. Genau 5 = Killer. Wer über 5 kommt, hat sich überschmissen und ist raus (auch als Killer). Killer nehmen anderen Spielern Leben ab (S −1, D −2, T −3). Wer mit 0 Leben getroffen wird, ist raus. Ein Killer unter 5 Leben ist kein Killer mehr und muss wieder genau auf 5. Der Letzte gewinnt.</p>';
     if (setup.game === 'jdc') h += '<p class="note">Offizielle Wertung: Shanghai 10–15 und 15–20 (je Zahl 3 Darts, Shanghai +100), Doppel 1–20 je 1 Dart = 50, Bull = 100.</p>';
@@ -1154,7 +1228,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     if (setup.game === 'doubles') {
       h += optHTML('Ziel', 'dbl', ['Alle Doppel', 'D20/D10/D5', 'D16/D8/D4', 'D12/D6/D3', 'D4/D2/D1', 'Eigenes Doppel'], setup.dbl);
       if (setup.dbl === 'Eigenes Doppel') h += '<div class="opt"><span>Doppel</span><div class="seg"><input id="dnum" inputmode="numeric" maxlength="2" value="' + esc(setup.dn) + '" style="width:6rem;font-size:1.15rem;padding:.4rem .5rem;border-radius:.4rem;border:.15rem solid #3f6fbf;text-align:center"></div></div>';
-      h += '<p class="note">Je Aufnahme 3 Darts aufs Doppel. Alle Doppel: D1–D20 und Bull, je eine Aufnahme. Dreier-Gruppen: je Doppel 3 Aufnahmen. Eigenes Doppel: Zahl 1–20 eingeben (25 = Bull), 10 Aufnahmen. Wertung: Trefferquote.</p>';
+      h += '<p class="note">Alle Doppel: D1–D20 und Bull, je eine Aufnahme mit 3 Darts. Dreier-Gruppen (z. B. D12/D6/D3): reihum je 1 Dart auf jedes Doppel (D12 → D6 → D3), dann wieder von vorne – 9 Aufnahmen. Eigenes Doppel: Zahl 1–20 eingeben (25 = Bull), 10 Aufnahmen. Wertung: Trefferquote.</p>';
     }
     if (setup.game === 'scoring') {
       h += '<div class="opt"><span>Triple (mind. 3)</span><div class="seg tsel">';
@@ -1165,12 +1239,13 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     if (setup.game === 'catch40') h += optHTML('Zahlen', 'c40', [20, 40], setup.c40) + '<p class="note">Jede Zahl ab 61 auschecken, Darts je Zahl unten wählbar (Standard 6), Double Out. Punkte: in 2 Darts 3, in 3 Darts 2, mit mehr Darts 1. 40 Zahlen = 61–100, 20 Zahlen = 61–80.</p>';
     if (setup.game === 'beat') h += optHTML('Leben', 'lives', [3, 5], setup.lives) + '<p class="note">Jeder muss mehr werfen als der Spieler vor ihm. Schafft er es nicht, verliert er ein Leben und die Runde beginnt neu. Wer übrig bleibt, gewinnt. Ab 2 Spielern.</p>';
     if (setup.game === 'bull500') {
-      h += optHTML('Zahl', 'b5t', [20, 19, 18], setup.b5t);
-      if (500 % setup.b5t === 0) h += optHTML('Ziel', 'b5m', ['genau 500', '500 oder mehr'], setup.b5m);
+      h += optHTML('Ziel', 'b5m', ['genau 500', '500 oder mehr'], setup.b5m);
       h += optHTML('Bull freischalten', 'b5u', ['1. Dart der Aufnahme', 'beliebiger Dart'], setup.b5u);
-      h += '<p class="note">Zuerst muss das Bull (25 oder 50) getroffen werden, dieser Dart zählt 0 Punkte. „1. Dart der Aufnahme“: Nur der erste Dart einer Aufnahme darf aufs Bull, daneben = Aufnahme vorbei. Danach zählen nur noch Treffer auf die ' + setup.b5t + ' (S, D, T). ' + (500 % setup.b5t === 0 ? 'Bei „genau 500“ ist Überwerfen ein Bust: Die Aufnahme zählt nicht.' : 'Mit der ' + setup.b5t + ' ist genau 500 nicht erreichbar, es gilt 500 oder mehr.') + ' Wer zuerst 500 hat, gewinnt. Bestenliste: wenigste Darts.</p>';
+      h += optHTML('Abschluss mit Bull', 'b5b', ['Nein', 'Ja'], setup.b5b);
+      h += '<p class="note">Zuerst muss das Bull (25 oder 50) getroffen werden, dieser Dart zählt 0 Punkte. „1. Dart der Aufnahme“: Nur der erste Dart einer Aufnahme darf aufs Bull, daneben = Aufnahme vorbei. Danach zählt jeder Dart auf jedes Feld (jeden Dart eingeben: Single/Double/Triple + Zahl, 25, Bull oder daneben). Bei „genau 500“ ist Überwerfen ein Bust: Die Aufnahme zählt nicht. ' +
+        (setup.b5b === 'Ja' ? 'Abschluss mit Bull: Nach den 500 Punkten muss noch einmal Bull (25 oder 50) getroffen werden, erst dann ist man fertig. ' : '') + 'Wer zuerst fertig ist, gewinnt. Bestenliste: wenigste Darts.</p>';
     }
-    if (setup.game === 'flow') h += optHTML('Runden', 'fr', [10, 12], setup.fr) + '<p class="note">Je Runde: je 3 Darts auf 20, 19 und 18 (S, D und T zählen), 3 Darts auf Bull (Single Bull und Bull zählen), dann je ein Dart auf D16, D8, D4 und auf D20, D10, D5. Jeder Treffer = 1 Punkt, höchstens 18 je Runde. Ab ' + FLOW_BONUS + ' Punkten gibt es einen Strich auf der Bonus-Liste.</p>';
+    if (setup.game === 'flow') h += optHTML('Runden', 'fr', [10, 12, 15], setup.fr) + '<p class="note">Felder: 20 · 19 · 18 · 16 · 10 · Bull, je Aufnahme 3 Darts aufs Feld. Es zählen nur Treffer ins Single-Feld, beim Bull zählen Single-Bull (25) und Bull (50). Jeder Treffer = 1 Punkt. Ablauf je Spieler wählbar (neben dem Namen): „3 pro Zahl“ = je Runde einmal alle Felder; „Straight“ = alle ' + (setup.fr * 3) + ' Darts auf die 20, dann ' + (setup.fr * 3) + ' auf die 19 usw.</p>';
     if (setup.game === 'gotcha') h += optHTML('Ziel', 'gt', [301, 501], setup.gt) + '<p class="note">Punkte zählen nach oben, genau auf das Ziel kommen gewinnt (kein Doppel nötig). Wer zu viel wirft, bleibt stehen. Triffst du genau den Stand eines Gegners, muss er zurück auf 0. Ab 2 Spielern.</p>';
     if (setup.game === 'cricket') h += '<p class="note">Allein: so schnell wie möglich alles schließen. Mit mehreren: wer alles zu hat und vorne liegt, gewinnt. Wertung: Marks pro Runde (MPR).</p>' + MPR_INFO;
 
@@ -1178,6 +1253,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     for (var i = 0; i < setup.players.length; i++) {
       var nm = setup.players[i];
       h += '<span class="pc">' + esc(nm) + (setup.game === 'killer' ? '<input data-num="' + esc(nm) + '" inputmode="numeric" maxlength="2" placeholder="Zahl" value="' + esc(setup.nums[nm] || '') + '">' : '') +
+        (setup.game === 'flow' ? '<button data-fm="' + esc(nm) + '" style="width:auto;padding:0 .5rem;font-size:.85rem;background:#c9a227;color:#071d47;border-radius:.3rem;margin-left:.3rem">' + esc((setup.fmode || {})[nm] || '3 pro Zahl') + '</button>' : '') +
         '<button data-rm="' + i + '">✕</button></span>';
     }
     h += '</div>';
@@ -1226,6 +1302,14 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
 
   function inputHTML(kind) {
     var h = '', p = G.pd[G.cur];
+    if (kind === 'dart') {
+      h = '<div class="inp dartk" style="flex:0 0 auto">';
+      for (var mm = 1; mm <= 3; mm++) h += '<button class="w3' + (dartMult === mm ? ' sel' : '') + '" data-dm="' + mm + '">' + ['', 'Single', 'Double', 'Triple'][mm] + '</button>';
+      h += '</div><div class="inp dartk">';
+      for (var nn = 1; nn <= 20; nn++) h += '<button class="w5" data-dn="' + nn + '">' + (dartMult > 1 ? ['', '', 'D', 'T'][dartMult] : '') + nn + '</button>';
+      h += '<button class="w3" data-dn="25">25</button><button class="w3" data-dn="50">Bull</button><button class="w3 miss" data-dn="0">Daneben</button></div>';
+      return h;
+    }
     if (kind === 'mult') {
       var n = multNum();
       h = '<div class="inp"><button class="w2 miss" data-m="0">Daneben</button><button class="w2" data-m="1">Single ' + n + '</button>' +
@@ -1350,7 +1434,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     for (k = 0; k < list.length; k++) {
       var r = list[k], key = r.name.toLowerCase(), e = per[key];
       if (!e) e = per[key] = { name: r.name, best: r, n: 0, sum: 0 };
-      e.n++; e.sum += r.score; if (game === 'flow' && r.score >= FLOW_BONUS) e.bonus = (e.bonus || 0) + 1;
+      e.n++; e.sum += r.score;
       if (mode === 'min' ? r.score < e.best.score : r.score > e.best.score) e.best = r;
     }
     var arr = []; for (k in per) arr.push(per[k]);
@@ -1361,7 +1445,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     h += '<table class="res"><tr><th>#</th><th>Spieler</th><th>' + (mode === 'sum' ? 'Spiele' : 'Datum') + '</th><th>' + (mode === 'sum' ? '' : 'Details') + '</th><th style="text-align:right">' + (mode === 'sum' ? 'Siege' : 'Bestwert') + '</th></tr>';
     for (k = 0; k < arr.length; k++) {
       var a = arr[k], d = new Date(a.best.date);
-      h += '<tr' + (k === 0 ? ' class="first"' : '') + '><td>' + (k + 1) + '.</td><td>' + esc(a.name) + '</td><td>' + (mode === 'sum' ? a.n : d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear()) + '</td><td>' + (mode === 'sum' ? '' : esc((game === 'flow' ? 'Bonus-Striche: ' + (a.bonus || 0) + ' · ' : '') + a.best.detail)) + '</td><td class="n">' + esc(mode === 'sum' ? a.sum : scoreText(game, a.best.score)) + '</td></tr>';
+      h += '<tr' + (k === 0 ? ' class="first"' : '') + '><td>' + (k + 1) + '.</td><td>' + esc(a.name) + '</td><td>' + (mode === 'sum' ? a.n : d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear()) + '</td><td>' + (mode === 'sum' ? '' : esc(a.best.detail)) + '</td><td class="n">' + esc(mode === 'sum' ? a.sum : scoreText(game, a.best.score)) + '</td></tr>';
     }
     h += '</table><h3>Letzte Ergebnisse</h3><table class="res">';
     var recent = list.slice(-12).reverse();
@@ -1375,7 +1459,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
 
   /* ---------- Bedienung ---------- */
   function attr(t, n) { return t.getAttribute ? t.getAttribute(n) : null; }
-  var KEYS = ['data-dlg', 'data-a', 'data-plan', 'data-prof', 'data-game', 'data-opt', 'data-rm', 'data-pick', 'data-m', 'data-h', 'data-c', 'data-k', 'data-q', 'data-cn', 'data-kt', 'data-tab', 'data-del', 'data-tsel'];
+  var KEYS = ['data-dlg', 'data-a', 'data-plan', 'data-prof', 'data-game', 'data-fm', 'data-dn', 'data-dm', 'data-opt', 'data-rm', 'data-pick', 'data-m', 'data-h', 'data-c', 'data-k', 'data-q', 'data-cn', 'data-kt', 'data-tab', 'data-del', 'data-tsel'];
   function findT(t) {
     while (t && t !== document.body) {
       for (var i = 0; i < KEYS.length; i++) if (attr(t, KEYS[i]) !== null) return t;
@@ -1390,9 +1474,11 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     if ((a = attr(t, 'data-dlg')) !== null) { var b = dlgBtns[+a]; closeDlg(); if (b && b.fn) b.fn(); return; }
 
     if (screen === 'play' && G && !G.finished) {
-      if ((a = attr(t, 'data-m')) !== null) { pushUndo(); if (G.game === 'shanghai') shMult(+a); else if (G.game === 'scoring') scMult(+a); else if (G.game === 'bull500') b5Mult(+a); else jdcMult(+a); return after(); }
+      if ((a = attr(t, 'data-m')) !== null) { pushUndo(); if (G.game === 'shanghai') shMult(+a); else if (G.game === 'scoring') scMult(+a); else jdcMult(+a); return after(); }
       if ((a = attr(t, 'data-h')) !== null) { pushUndo(); if (G.game === 'jdc') jdcHit(+a); else if (G.game === 'doubles') dblHit(+a); else if (G.game === 'flow') flowHit(+a); else if (G.game === 'bull500') b5Bull(+a); else atcHit(+a); return after(); }
       if ((a = attr(t, 'data-c')) !== null) { pushUndo(); bobsCount(+a); return after(); }
+      if ((a = attr(t, 'data-dm')) !== null) { dartMult = +a; render(); return; }
+      if ((a = attr(t, 'data-dn')) !== null) { pushUndo(); var dm = dartMult; dartMult = 1; b5Dart(+a, +a === 0 ? 0 : dm); return after(); }
       if ((a = attr(t, 'data-cn')) !== null) { pushUndo(); cricketDart(+a, +attr(t, 'data-cm')); return after(); }
       if ((a = attr(t, 'data-kt')) !== null) { pushUndo(); killerDart(+a, +attr(t, 'data-km')); return after(); }
       if ((a = attr(t, 'data-q')) !== null) { typed = a; msg = ''; render(); return; }
@@ -1408,6 +1494,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     if ((a = attr(t, 'data-prof')) !== null) { location.href = '/profil?name=' + encodeURIComponent(a); return; }
     if ((a = attr(t, 'data-game')) !== null) { readInputs(); setup.game = a; msg = ''; render(); return; }
     if ((a = attr(t, 'data-opt')) !== null) { readInputs(); var v = attr(t, 'data-val'); v = /^\d+$/.test(v) ? +v : v; if (a === 'cd') setup.cdm[setup.game] = v; else setup[a] = v; render(); return; }
+    if ((a = attr(t, 'data-fm')) !== null) { readInputs(); setup.fmode = setup.fmode || {}; setup.fmode[a] = (setup.fmode[a] || '3 pro Zahl') === '3 pro Zahl' ? 'Straight' : '3 pro Zahl'; render(); return; }
     if ((a = attr(t, 'data-tsel')) !== null) { readInputs(); var tn = +a, ti = setup.tset.indexOf(tn); if (ti >= 0) setup.tset.splice(ti, 1); else setup.tset.push(tn); render(); return; }
     if ((a = attr(t, 'data-rm')) !== null) { readInputs(); setup.players.splice(+a, 1); render(); return; }
     if ((a = attr(t, 'data-pick')) !== null) { readInputs(); addPlayer(a); render(); return; }
@@ -1490,23 +1577,28 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
   }
 
   /* ---------- Training des Tages ---------- */
+  // Pläne nur aus den Vorgabe-Spielen: JDC, Bob's 27, Highscore 20, 121 (9 Darts, 20 Versuche, bleibt stehen),
+  // Zufalls-Checkouts (6 Darts), Darts Flow, Around the Clock, Shanghai, Triple-Training, 201 Challenge
+  var P121 = { game: 'ladder', label: '121 · 9 Darts · 20 Versuche', cfg: { att: 20, lm: 'bleibt stehen', cdm: { ladder: 9 } } };
+  var PHS = { game: 'countup', label: 'Highscore · 20 Aufnahmen', cfg: { rounds: 20 } };
+  var PBOB = { game: 'bobs', label: "Bob's 27", cfg: {} };
+  var PTRI = { game: 'scoring', label: 'Triple-Training T20/T19/T18', cfg: { tset: [20, 19, 18], tr: 10 } };
   var PLANS = [
-    { id: 'kurz', name: 'Kurz', time: 'ca. 20 Min', steps: [
-      { game: 'randcheck', label: 'Warm-up: 10 Zufalls-Checkouts', cfg: { cn: 10, cdm: { randcheck: 6 } } },
-      { game: 'countup', label: 'Scoring: 10 Aufnahmen', cfg: { rounds: 10 } },
-      { game: 'doubles', label: 'Doppel D20/D10/D5', cfg: { dbl: 'D20/D10/D5' } },
-      { game: 'checkout', label: 'Checkout ab 61', cfg: { start: 61, cdm: { checkout: 3 } } }] },
-    { id: 'standard', name: 'Standard', time: 'ca. 45 Min', steps: [
-      { game: 'atc', label: 'Warm-up: Around the Clock', cfg: { atc: 'Single' } },
-      { game: 'countup', label: 'Scoring: 20 Aufnahmen', cfg: { rounds: 20 } },
-      { game: 'doubles', label: 'Alle Doppel', cfg: { dbl: 'Alle Doppel' } },
-      { game: 'ladder', label: '121-Leiter · 10 Versuche', cfg: { att: 10, lm: '−1 zurück', cdm: { ladder: 9 } } },
-      { game: 'bobs', label: "Bob's 27", cfg: {} }] },
-    { id: 'finish', name: 'Finish-Fokus', time: 'ca. 40 Min', steps: [
-      { game: 'twodart', label: '2-Dart-Finishes ab 81', cfg: { cs: 81, cdm: { twodart: 6 } } },
-      { game: 'catch40', label: 'Catch 40 · 61–80', cfg: { c40: 20, cdm: { catch40: 6 } } },
-      { game: 'checkout', label: 'Checkout ab 81', cfg: { start: 81, cdm: { checkout: 3 } } },
-      { game: 'bobs', label: "Bob's 27", cfg: {} }] }
+    { id: 'kurz', name: 'Kurz', time: 'ca. 25 Min', steps: [
+      { game: 'atc', label: 'Warm-up: Around the Clock', cfg: { atc: 'Single', atcn: 1, atcd: 'Vorwärts' } },
+      PHS,
+      { game: 'randcheck', label: 'Zufalls-Checkouts · 6 Darts', cfg: { cn: 10, cdm: { randcheck: 6 } } },
+      PBOB] },
+    { id: 'standard', name: 'Standard', time: 'ca. 50 Min', steps: [
+      { game: 'jdc', label: 'JDC Challenge', cfg: {} }, PHS, PTRI, P121, PBOB] },
+    { id: 'finish', name: 'Finish-Fokus', time: 'ca. 45 Min', steps: [
+      { game: 'randcheck', label: 'Zufalls-Checkouts · 6 Darts', cfg: { cn: 15, cdm: { randcheck: 6 } } },
+      P121,
+      { game: 'c201', label: '201 Challenge · 10 Versuche', cfg: { c2m: 'Versuche', c2n: 10 } },
+      PBOB] },
+    { id: 'scoring', name: 'Scoring', time: 'ca. 40 Min', steps: [
+      { game: 'flow', label: 'Darts Flow · 10 Runden', cfg: { fr: 10 } },
+      { game: 'shanghai', label: 'Shanghai', cfg: {} }, PHS, PTRI] }
   ];
   function planById(id) { for (var i = 0; i < PLANS.length; i++) if (PLANS[i].id === id) return PLANS[i]; return null; }
   function plansHTML() {
