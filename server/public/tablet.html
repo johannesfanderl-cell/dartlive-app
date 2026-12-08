@@ -387,7 +387,7 @@ input { font-family: inherit; }
     typed = ''; msg = '';
     var res = o ? p.legs + ':' + o.legs : 'mit ' + p.legs + ' Legs';
     if (p.legs >= board.legsToWin) {
-      board.status = 'done'; board.winner = board.turn;
+      board.status = 'done'; board.winner = board.turn; board.doneAt = new Date().getTime();
       board.banner = (score >= 100 ? 'High Finish ' + score + '! ' : '') + p.name + ' gewinnt ' + res;
     } else {
       board.banner = score >= 100 ? 'High Finish ' + score + '! ' + p.name : 'Leg an ' + p.name + ' (' + score + ' Check, ' + legDarts + ' Darts)';
@@ -533,6 +533,7 @@ input { font-family: inherit; }
     if (board.tmatch) {
       var nx = myMatch();
       h += '<p style="color:#fff;font-weight:bold">✓ Ergebnis an die Turnierleitung gemeldet</p>';
+      if (board.doneAt) h += '<p id="autofree" style="color:#ffd54a">' + autoFreeText() + '</p>';
       h += '<div class="btns">' + (nx ? '<button class="big" data-a="new">Nächstes Spiel: ' + esc(nx.p1) + ' – ' + esc(nx.p2) + '</button>' : '<button class="big" data-a="new">Fertig – Scheibe frei</button>') +
         '<button class="big sec" data-a="undo">↶ Letzten Wurf zurücknehmen</button></div></div>';
       return h;
@@ -543,6 +544,17 @@ input { font-family: inherit; }
       '<button class="big sec" data-a="free">Scheibe freigeben</button></div></div>';
     return h;
   }
+
+  /* Turnierspiel beendet: Scheibe nach 60 Sekunden automatisch freigeben */
+  var AUTO_FREE = 60000;
+  function autoFreeLeft() { return Math.max(0, Math.ceil((board.doneAt + AUTO_FREE - new Date().getTime()) / 1000)); }
+  function autoFreeText() { return 'Scheibe wird in ' + autoFreeLeft() + ' s automatisch freigegeben'; }
+  setInterval(function () {
+    if (!board || board.status !== 'done' || !board.tmatch || !board.doneAt) return;
+    if ($('dlg') && $('dlg').style.display === 'block') return; // offene Abfrage nicht überfahren
+    if (autoFreeLeft() <= 0) { board = { status: 'idle' }; undo = []; msg = ''; save(); render(); return; }
+    var af = $('autofree'); if (af) af.innerHTML = autoFreeText();
+  }, 1000);
 
   /* ---------- Bedienung ---------- */
   function onTap(e) {

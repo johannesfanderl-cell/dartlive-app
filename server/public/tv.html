@@ -34,6 +34,11 @@ table.grid td { vertical-align: top; }
 .idle b { display: block; font-size: 2em; letter-spacing: 0.06em; text-transform: uppercase; }
 .idle span { display: block; font-size: 1.2em; color: #b7d3ff; margin-top: 0.3em; }
 .fin { overflow: hidden; background: #071d47; }
+.idle.nxt small { display: block; font-size: 1.1em; letter-spacing: 0.15em; text-transform: uppercase; color: #ffd34d; margin-bottom: 0.4em; }
+.idle.nxt b { font-size: 2.6em; color: #fff; letter-spacing: 0.02em; line-height: 1.1; }
+.idle.nxt i { display: block; font-style: normal; font-size: 1.2em; color: #b7d3ff; margin: 0.15em 0; }
+.idle.nxt span { margin-top: 0.6em; }
+.nxs { margin-top: 0.5em; padding: 0.3em 0.5em; background: #c9a227; color: #071d47; text-align: center; font-size: 1.3em; font-weight: bold; border-radius: 0.2em; }
 .fin .fi { padding: 0.3em 0.6em; }
 .fin .fh { text-align: center; margin-bottom: 0.3em; }
 .fin .fh small { display: inline-block; vertical-align: middle; margin-right: 0.6em; font-size: 0.9em; letter-spacing: 0.15em; text-transform: uppercase; color: #b7d3ff; }
@@ -214,6 +219,16 @@ body.single .intro .st { font-size: 1.6em; }
     return { w: w, h: h };
   }
 
+  // Nächstes Turnierspiel, das die Turnierleitung dieser Scheibe zugeteilt hat
+  function nextFor(n) {
+    var T = state && state.tournament;
+    if (!T || !T.matches) return null;
+    for (var i = 0; i < T.matches.length; i++) { var m = T.matches[i]; if (m.status === 'assigned' && m.board === n && m.p1 && m.p2) return m; }
+    return null;
+  }
+  function nxLabel(m) { return m.phase === 'group' ? (m.label || 'Gruppe ' + m.group + ' · Runde ' + m.round) : (m.label || ''); }
+  function nxStrip(m) { return '<div class="nxs">Als Nächstes: ' + esc(m.p1) + ' – ' + esc(m.p2) + '</div>'; }
+
   function panel(n) {
     var b = (state && state.boards && state.boards[n]) || { status: 'idle' };
     var h = '<div class="pn" id="pn' + n + '">';
@@ -267,14 +282,19 @@ body.single .intro .st { font-size: 1.6em; }
       }
     } else if (b.status === 'done' && b.players) {
       var w = b.players[b.winner], l = b.players[1 - b.winner];
-      if (single) h += finHTML(n, b);
+      var nxd = nextFor(n);
+      if (single) { var fh = finHTML(n, b); h += nxd ? fh.slice(0, -12) + nxStrip(nxd) + '</div></div>' : fh; }
       else if (b.players.length === 2) h += '<div class="win"><div><small>Sieger</small><b>' + esc(w.name) + '</b><em>' + w.legs + ' : ' + l.legs + '</em>' +
-        '<small>gegen ' + esc(l.name) + '</small></div></div>';
+        '<small>gegen ' + esc(l.name) + '</small>' + (nxd ? nxStrip(nxd) : '') + '</div></div>';
       else {
         var rk = b.players.slice().sort(function (x, y) { return y.legs - x.legs; }), rs = '';
         for (var ri = 1; ri < rk.length; ri++) rs += '<p>' + (ri + 1) + '. ' + esc(rk[ri].name) + ' &middot; ' + rk[ri].legs + ' Legs</p>';
         h += '<div class="win"><div><small>Sieger</small><b>' + esc(w.name) + '</b><em>' + w.legs + ' Legs</em>' + rs + '</div></div>';
       }
+    } else if (nextFor(n)) {
+      var nx = nextFor(n);
+      h += '<div class="idle nxt"><div><small>Nächstes Spiel</small><b>' + esc(nx.p1) + '</b><i>gegen</i><b>' + esc(nx.p2) + '</b>' +
+        '<span>' + esc(nxLabel(nx)) + (nx.legsToWin ? ' · First to ' + nx.legsToWin : '') + '</span></div></div>';
     } else {
       var spIt = window.Sponsor && Sponsor.data && Sponsor.data.idle ? Sponsor.current(n) : null;
       if (spIt) h += '<div class="idle spon">' + Sponsor.slide(spIt, 'Scheibe frei') + '</div>';
