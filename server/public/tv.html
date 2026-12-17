@@ -405,6 +405,17 @@ body.single .intro .st { font-size: 1.6em; }
         // Tafel so weit verkleinern, dass alle Zahlen sichtbar sind
         while (ctb && ctb.offsetHeight > cav + 1 && cf > 0.35) { cf -= 0.05; ctb.style.fontSize = cf + 'em'; }
       }
+      // Trainingsspiele mit vielen Spielern (z. B. Gotcha): Schrift verkleinern, bis alle Zeilen ganz sichtbar sind
+      var trs = [], tH = 0;
+      for (var t2 = 0; t2 < kids.length; t2++) if (/^pb tr/.test(kids[t2].className)) trs.push(kids[t2]);
+      if (trs.length) {
+        tH = Math.floor(rest / trs.length);
+        var bd = 0; try { bd = Math.ceil(parseFloat(window.getComputedStyle(trs[0], null).borderTopWidth)) || 0; } catch (e) { bd = 0; } // Rahmenlinie kommt zur Höhe dazu
+        for (var u0 = 0; u0 < trs.length; u0++) trs[u0].style.height = (tH - bd) + 'px';
+        // Ist der Inhalt zu groß, wird die Zeile höher als vorgesehen
+        var over = function () { for (var u = 0; u < trs.length; u++) if (trs[u].offsetHeight > tH) return true; return false; }, tf = 1;
+        while (over() && tf > 0.3) { tf -= 0.05; for (var u2 = 0; u2 < trs.length; u2++) trs[u2].firstChild.style.fontSize = tf + 'em'; }
+      }
       var fn = el('fin' + list[j]);
       if (fn) { var fi = fn.firstChild, ff = 1; fi.style.fontSize = ''; while (fi.offsetHeight > fn.offsetHeight + 1 && ff > 0.35) { ff -= 0.05; fi.style.fontSize = ff + 'em'; } }
       var vl = el('vl' + list[j]);
