@@ -25,6 +25,14 @@ table.t td.p { text-align: center; font-weight: bold; }
 table.t tr.q td { background: #1d4f99; }
 table.t tr.q td.nm { font-weight: bold; }
 .ml td { font-size: 0.95em; }
+.big td { font-size: 1.45em; padding: 0.22em 0.4em; }
+.big td.bd { background: #c9a227; color: #071d47; font-weight: bold; text-align: center; }
+.big td.nx { color: #ffd34d; font-weight: bold; text-align: center; }
+.big td.g { color: #b7d3ff; font-size: 1.05em; text-align: center; }
+.big td { text-overflow: ellipsis; }
+.big td.mm { white-space: normal; line-height: 1.12; }
+.big td.stt { font-size: 1em; text-align: center; }
+.h.bh { font-size: 1.25em; }
 .live { color: #8cff9e; font-weight: bold; }
 .km { background: #0b2d6b; border: 0.08em solid #3f6fbf; margin-bottom: 0.5em; }
 .km table { width: 100%; border-collapse: collapse; }
@@ -77,6 +85,16 @@ table.t tr.q td.nm { font-weight: bold; }
     else if (T.status === 'groups' || liga) el('wrap').innerHTML = (T.status === 'done' ? champ(T) : '') + groupView(T);
     else if (T.cfg && T.cfg.mode === 'dko') el('wrap').innerHTML = dkoView(T);
     else el('wrap').innerHTML = koView(T);
+    fitScreen();
+  }
+  // Passt nicht alles auf den Fernseher, wird die Schrift Schritt für Schritt verkleinert
+  function fitScreen() {
+    var h = window.innerHeight || document.documentElement.clientHeight, sp = el('spbar');
+    var avail = h - (sp && sp.style.display !== 'none' ? sp.offsetHeight : 0);
+    var fs = parseFloat(document.body.style.fontSize) || 20, n = 0;
+    while (el('wrap').offsetTop + el('wrap').offsetHeight > avail && fs > 8 && n++ < 20) {
+      fs = Math.floor(fs * 0.94); document.body.style.fontSize = fs + 'px';
+    }
   }
   function blindView(T) {
     var tab = S.blindTable || [], h = T.status === 'done' ? '<div class="champ">&#127942; ' + esc(T.champion) + '</div>' : '';
@@ -146,16 +164,19 @@ table.t tr.q td.nm { font-weight: bold; }
       else if (m.status === 'done' && m.legs) last.push(m);
     }
     run.sort(function (a, b) { return a.board - b.board; });
+    // Reihenfolge wie die automatische Zuteilung (vom Server vorausberechnet) – nicht einfach Gruppe A zuerst
+    if (S.upcoming) next = S.upcoming;
     last.sort(function (a, b) { return (b.ended || 0) - (a.ended || 0); });
-    h += '<table class="cols"><tr><td><div class="box"><div class="h">Auf den Scheiben</div><table class="t ml">';
+    // Die Spiele stehen groß im Mittelpunkt, damit man sie von weitem lesen kann
+    h += '<table class="cols"><tr><td style="width:40%"><div class="box"><div class="h bh">Auf den Scheiben</div><table class="t big">';
     if (!run.length) h += '<tr><td>–</td></tr>';
     for (var r1 = 0; r1 < run.length; r1++) {
       var a = run[r1], lv = liveLegs(a);
-      h += '<tr><td style="width:2.4em" class="p">' + a.board + '</td><td>' + esc(a.p1) + ' – ' + esc(a.p2) + '</td><td style="width:4.5em" class="c' + (lv ? ' live' : '') + '">' + (lv || 'bereit') + '</td>' + (liga ? '' : '<td style="width:2em" class="c">' + a.group + '</td>') + '</tr>';
+      h += '<tr><td style="width:1.2em" class="bd">' + a.board + '</td><td class="mm">' + esc(a.p1) + ' – ' + esc(a.p2) + '</td><td style="width:3.6em" class="stt' + (lv ? ' live' : '') + '">' + (lv || 'bereit') + '</td>' + (liga ? '' : '<td style="width:1.1em" class="g">' + a.group + '</td>') + '</tr>';
     }
-    h += '</table></div></td><td><div class="box"><div class="h">Als Nächstes</div><table class="t ml">';
+    h += '</table></div></td><td style="width:35%"><div class="box"><div class="h bh">Als Nächstes</div><table class="t big">';
     if (!next.length) h += '<tr><td>–</td></tr>';
-    for (var n1 = 0; n1 < next.length && n1 < 5; n1++) h += '<tr><td>' + esc(next[n1].p1) + ' – ' + esc(next[n1].p2) + '</td>' + (liga ? '' : '<td style="width:2em" class="c">' + next[n1].group + '</td>') + '</tr>';
+    for (var n1 = 0; n1 < next.length && n1 < 5; n1++) h += '<tr><td style="width:1.3em" class="nx">' + (n1 + 1) + '.</td><td class="mm">' + esc(next[n1].p1) + ' – ' + esc(next[n1].p2) + '</td>' + (liga || !next[n1].group ? '' : '<td style="width:1.1em" class="g">' + next[n1].group + '</td>') + '</tr>';
     h += '</table></div></td><td><div class="box"><div class="h">Letzte Ergebnisse</div><table class="t ml">';
     if (!last.length) h += '<tr><td>–</td></tr>';
     for (var l1 = 0; l1 < last.length && l1 < 5; l1++) { var z = last[l1]; h += '<tr><td>' + esc(z.p1) + ' – ' + esc(z.p2) + '</td><td style="width:3em" class="p">' + z.legs[0] + ':' + z.legs[1] + '</td></tr>'; }

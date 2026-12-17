@@ -1,4 +1,4 @@
-var C = 'dart-training-202612081457';
+var C = 'dart-training-202612171719';
 var FILES = ['./', 'index.html', 'spiel.html', 'mauer.html', 'local-core.js', 'icon.svg', 'logo.png', 'dartmeta.js', 'icon-180.png', 'icon-512.png', 'manifest.webmanifest'];
 self.addEventListener('install', function (e) { self.skipWaiting(); e.waitUntil(caches.open(C).then(function (c) { return c.addAll(FILES); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n !== C; }).map(function (n) { return caches.delete(n); })); }).then(function () { return self.clients.claim(); })); });

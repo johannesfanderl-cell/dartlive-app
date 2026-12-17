@@ -33,7 +33,7 @@ function createCore(storage) {
 
   function backup() {
     const live = JSON.parse(JSON.stringify(state));
-    delete live.standings; delete live.leagueScore; delete live.blindTable; delete live.podium;
+    delete live.standings; delete live.upcoming; delete live.leagueScore; delete live.blindTable; delete live.podium;
     return { app: 'Dart Live', format: 1, date: new Date().toISOString(), live: live, matches: archive, results: results, extra: extra };
   }
   function restore(b) {
@@ -59,6 +59,8 @@ function createCore(storage) {
     delete state.leagueScore;
     delete state.blindTable;
     delete state.podium;
+    delete state.upcoming;
+    if (T && T.status !== 'setup' && T.status !== 'done') { try { state.upcoming = TN.upcoming(T, 6); } catch (e) { /* Vorschau ist nur Anzeige */ } }
     if (T && T.type === 'league') { delete state.standings; state.leagueScore = TN.leagueScore(T); return; }
     if (T && T.type === 'blind') { delete state.standings; state.blindTable = TN.blindStandings(T); return; }
     if (!T || T.status === 'setup') { delete state.standings; return; }

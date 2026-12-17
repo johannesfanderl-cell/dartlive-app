@@ -757,6 +757,14 @@ function schedule(T, boardsState) {
     const cands = T.matches.filter(m => m.status === 'pending' && m.p1 && m.p2 && !isBusy(m) &&
       !(T.type === 'league' && T.cfg.strict && Object.keys(openSec).some(s => Number(s) < m.sec)));
     if (!cands.length) return;
+    sortCands(T, cands, remaining);
+    const m = cands[0];
+    m.status = 'assigned'; m.board = board; m.assigned = Date.now();
+  });
+}
+
+// Reihenfolge, in der die Turnierleitung offene Spiele auf freie Scheiben legt
+function sortCands(T, cands, remaining) {
     cands.sort((a, b) => {
       if (a.phase !== b.phase) return a.phase === 'group' ? -1 : 1;
       if (a.phase === 'dko' && a.lvl !== b.lvl) return a.lvl - b.lvl;
@@ -771,9 +779,38 @@ function schedule(T, boardsState) {
       if (la !== lb) return la - lb;
       return a.order - b.order;
     });
+}
+
+// Vorschau „Als Nächstes“: spielt die automatische Zuteilung auf einer Kopie durch,
+// damit die Anzeige dieselbe Reihenfolge zeigt, in der die Spiele später wirklich aufgerufen werden.
+function upcoming(T, count) {
+  if (!T || ['groups', 'ko', 'league', 'blind'].indexOf(T.status) < 0) return [];
+  const C = JSON.parse(JSON.stringify(T));
+  const boards = Math.max(1, (C.cfg.boards || []).length);
+  let clock = Date.now();
+  const window = C.matches.filter(m => m.status === 'assigned' || m.status === 'running');
+  const out = [];
+  while (out.length < count) {
+    // Während die Scheiben voll sind, wird das älteste Spiel als beendet angenommen
+    while (window.length >= boards) { const f = window.shift(); f.status = 'done'; f.ended = ++clock; }
+    const busy = busyPlayers(C);
+    const remaining = {};
+    C.matches.forEach(m => { if (m.phase === 'group' && m.status === 'pending') remaining[m.group] = (remaining[m.group] || 0) + 1; });
+    const isBusy = m => (m.doubles ? m.hp.concat(m.gp) : [m.p1, m.p2]).some(n => busy[n]);
+    const openSec = {};
+    C.matches.forEach(m => { if (m.sec && m.status !== 'done') openSec[m.sec] = 1; });
+    const cands = C.matches.filter(m => m.status === 'pending' && m.p1 && m.p2 && !isBusy(m) &&
+      !(C.type === 'league' && C.cfg.strict && Object.keys(openSec).some(s => Number(s) < m.sec)));
+    if (!cands.length) {
+      if (!window.length) break;
+      const f = window.shift(); f.status = 'done'; f.ended = ++clock; continue;
+    }
+    sortCands(C, cands, remaining);
     const m = cands[0];
-    m.status = 'assigned'; m.board = board; m.assigned = Date.now();
-  });
+    m.status = 'assigned'; window.push(m);
+    out.push({ id: m.id, p1: m.p1, p2: m.p2, group: m.group || '', label: m.label || '', phase: m.phase });
+  }
+  return out;
 }
 
 /* ---------- Verbindung zu den Tablets ---------- */
@@ -829,7 +866,7 @@ function unassign(T, id) {
   m.status = 'pending'; m.board = null;
 }
 
-module.exports = { snapshot, undo, podium, createBlind, nextBlindRound, blindStandings, createLeague, setDoubles, substitute, leagueScore, create, draw, movePlayer, start, standings, qualifiers, buildKO, setResult, resetMatch, schedule, onBoard, boardFreed, assign, unassign, propagate, groupsDone };
+module.exports = { upcoming, snapshot, undo, podium, createBlind, nextBlindRound, blindStandings, createLeague, setDoubles, substitute, leagueScore, create, draw, movePlayer, start, standings, qualifiers, buildKO, setResult, resetMatch, schedule, onBoard, boardFreed, assign, unassign, propagate, groupsDone };
 
 })(__mods.tournament = { exports: {} }, undefined, __req);
 __mods.tournament = __mods.tournament.exports;
@@ -870,7 +907,7 @@ function createCore(storage) {
 
   function backup() {
     const live = JSON.parse(JSON.stringify(state));
-    delete live.standings; delete live.leagueScore; delete live.blindTable; delete live.podium;
+    delete live.standings; delete live.upcoming; delete live.leagueScore; delete live.blindTable; delete live.podium;
     return { app: 'Dart Live', format: 1, date: new Date().toISOString(), live: live, matches: archive, results: results, extra: extra };
   }
   function restore(b) {
@@ -896,6 +933,8 @@ function createCore(storage) {
     delete state.leagueScore;
     delete state.blindTable;
     delete state.podium;
+    delete state.upcoming;
+    if (T && T.status !== 'setup' && T.status !== 'done') { try { state.upcoming = TN.upcoming(T, 6); } catch (e) { /* Vorschau ist nur Anzeige */ } }
     if (T && T.type === 'league') { delete state.standings; state.leagueScore = TN.leagueScore(T); return; }
     if (T && T.type === 'blind') { delete state.standings; state.blindTable = TN.blindStandings(T); return; }
     if (!T || T.status === 'setup') { delete state.standings; return; }
