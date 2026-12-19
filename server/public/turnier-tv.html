@@ -44,14 +44,19 @@ table.t tr.q td.nm { font-weight: bold; }
 .km.run { border-color: #8cff9e; }
 .champ { margin: 0.4em; padding: 0.5em; text-align: center; background: #fff; color: #071d47; font-size: 2.2em; font-weight: bold; text-transform: uppercase; }
 .champ small { display: block; font-size: 0.45em; font-weight: normal; text-transform: none; margin-top: 0.2em; }
+.qrb { margin-top: 0.4em; text-align: center; padding: 0.4em; }
+.qrb img { display: block; margin: 0.2em auto; width: 7.5em; height: 7.5em; background: #fff; padding: 0.3em; image-rendering: pixelated; }
+.qrb b { display: block; font-size: 0.95em; color: #ffd34d; } .qrb small { display: block; font-size: 0.7em; color: #b7d3ff; }
+#bar .lv { color: #ffd34d; margin-right: 1.2em; font-size: 0.8em; text-transform: none; letter-spacing: 0; }
 .empty { padding: 3em 1em; text-align: center; font-size: 1.6em; color: #b7d3ff; }
 </style>
 </head>
 <body>
-<div id="bar"><span class="r" id="clock"></span><img src="/logo.png" alt="" onerror="this.style.display='none'" style="height:1.45em;vertical-align:middle;margin:-.25em .45em -.2em 0"><span id="title">Turnier</span></div>
+<div id="bar"><span class="r"><span id="lvurl"></span><span id="clock"></span></span><img src="/logo.png" alt="" onerror="this.style.display='none'" style="height:1.45em;vertical-align:middle;margin:-.25em .45em -.2em 0"><span id="title">Turnier</span></div>
 <div id="wrap"><div class="empty">Lade …</div></div>
 <div id="spbar" style="position:fixed;left:0;right:0;bottom:0;display:none;overflow:hidden;border-top:0.12em solid #3f6fbf"></div>
 <script src="/sponsor.js"></script>
+<script src="/qrcode.js"></script>
 <script>
 (function () {
   var S = null, version = 0;
@@ -60,6 +65,16 @@ table.t tr.q td.nm { font-weight: bold; }
   function size() {
     var w = window.innerWidth || document.documentElement.clientWidth, h = window.innerHeight || document.documentElement.clientHeight;
     document.body.style.fontSize = Math.max(9, Math.floor(Math.min(w / 58, h / 32))) + 'px';
+  }
+  // QR-Code für die Live-Seite am Handy (nur sinnvoll, wenn der Fernseher über die Pi-Adresse läuft)
+  var qrImg = null;
+  function liveUrl() { return /^(localhost|127\.)/.test(location.hostname) ? '' : 'http://' + location.host + '/live'; }
+  function qrBox() {
+    var u = liveUrl();
+    if (!u || !window.qrcode) return '';
+    if (qrImg === null) { try { var q = window.qrcode(0, 'M'); q.addData(u); q.make(); qrImg = q.createDataURL(6, 2); } catch (e) { qrImg = ''; } }
+    if (!qrImg) return '';
+    return '<div class="box qrb"><b>Live aufs Handy</b><img src="' + qrImg + '" alt=""><small>' + location.host + '/live</small></div>';
   }
   function liveLegs(m) {
     var b = S.boards && S.boards[m.board];
@@ -80,6 +95,8 @@ table.t tr.q td.nm { font-weight: bold; }
     var liga = T.cfg && T.cfg.mode === 'liga';
     var phase = { setup: 'Auslosung', groups: liga ? 'Jeder gegen jeden' : 'Gruppenphase', ko: 'K.-o.-Runde', done: 'Beendet' }[T.status];
     el('title').innerHTML = esc(T.name) + ' &middot; <span class="ph">' + phase + '</span>';
+    // Adresse der Live-Seite immer oben rechts, der große QR-Code steht in der Gruppenansicht
+    el('lvurl').innerHTML = liveUrl() ? '<span class="lv">Live: ' + esc(location.host) + '/live</span>' : '';
     if (T.type === 'blind') { el('title').innerHTML = esc(T.name) + ' &middot; <span class="ph">' + (T.status === 'done' ? 'Beendet' : 'Runde ' + T.round + ' von ' + T.cfg.rounds) + '</span>'; el('wrap').innerHTML = blindView(T); return; }
     if (T.status === 'setup') el('wrap').innerHTML = setupView(T);
     else if (T.status === 'groups' || liga) el('wrap').innerHTML = (T.status === 'done' ? champ(T) : '') + groupView(T);
@@ -180,7 +197,7 @@ table.t tr.q td.nm { font-weight: bold; }
     h += '</table></div></td><td><div class="box"><div class="h">Letzte Ergebnisse</div><table class="t ml">';
     if (!last.length) h += '<tr><td>–</td></tr>';
     for (var l1 = 0; l1 < last.length && l1 < 5; l1++) { var z = last[l1]; h += '<tr><td>' + esc(z.p1) + ' – ' + esc(z.p2) + '</td><td style="width:3em" class="p">' + z.legs[0] + ':' + z.legs[1] + '</td></tr>'; }
-    h += '</table></div></td></tr></table>';
+    h += '</table></div>' + qrBox() + '</td></tr></table>';
     return h;
   }
   function kmatch(m) {

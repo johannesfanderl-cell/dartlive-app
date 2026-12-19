@@ -65,13 +65,25 @@ input.q { width: 100%; max-width: 360px; padding: 10px 12px; border-radius: 8px;
     get('/api/matches', function (d) { if (d) matches = d.matches || []; if (++got === 2) render(); });
     get('/api/results', function (d) { if (d) results = d.results || []; if (++got === 2) render(); });
     get('/api/state', function (d) { if (d && d.roster) { roster = d.roster; if (got >= 2) render(); } });
+    get('/api/x/ehrentafel', function (d) { if (d && d.items) { honors = d.items; if (got >= 2) render(); } });
   }
   function wait() { get('/api/wait?v=' + version, function (d) { if (d) { if (d.v !== version) { version = d.v; load(); } setTimeout(wait, 100); } else setTimeout(wait, 3000); }); }
   function tile(a, b, c) { return '<div class="tile"><small>' + esc(a) + '</small><b>' + b + '</b><span>' + (c || '&nbsp;') + '</span></div>'; }
   function same(a, b) { return String(a).toLowerCase() === String(b).toLowerCase(); }
   function inTeam(m, p, name) { return m.doubles ? String(p.name).split(/\s*[\/&+]\s*/).some(function (x) { return same(x, name); }) : same(p.name, name); }
 
-  var roster = [];
+  var roster = [], honors = [];
+  // Titel aus der Vereinsmeister-Ehrentafel
+  function honorsHTML() {
+    var t = honors.filter(function (it) { return same(it.first, player) || same(it.second || '', player) || (it.third || []).some(function (x) { return same(x, player); }); });
+    if (!t.length) return '';
+    var h = '<div class="card" style="border-left:5px solid #c9a227">';
+    t.forEach(function (it) {
+      var pl = same(it.first, player) ? '&#127942; ' : (same(it.second || '', player) ? '&#129352; 2. Platz ' : '&#129353; 3. Platz ');
+      h += '<div style="margin:3px 0"><b style="color:' + (same(it.first, player) ? '#ffd34d' : '#fff') + '">' + pl + esc(it.title) + ' ' + it.year + '</b></div>';
+    });
+    return h + '<a href="/ehrentafel" style="color:#b7d3ff;font-size:13px">Alle Vereinsmeister</a></div>';
+  }
   function allNames() {
     var att = M.attendance(matches, results, 0), out = [], seen = {}, i;
     for (i = 0; i < att.length; i++) { out.push(att[i].name); seen[att[i].name.toLowerCase()] = 1; }
@@ -121,7 +133,7 @@ input.q { width: 100%; max-width: 360px; padding: 10px 12px; border-radius: 8px;
   }
 
   function profileHTML() {
-    var h = '<button class="back" data-back="1">← Alle Spieler</button><h2>' + esc(player) + '</h2>';
+    var h = '<button class="back" data-back="1">← Alle Spieler</button><h2>' + esc(player) + '</h2>' + honorsHTML();
     var ys = {}; ys[new Date().getFullYear()] = 1;
     matches.forEach(function (m) { ys[new Date(m.date).getFullYear()] = 1; }); results.forEach(function (r) { ys[new Date(r.date).getFullYear()] = 1; });
     h += '<div class="bar"><div class="seg">';

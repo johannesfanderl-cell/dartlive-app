@@ -75,7 +75,7 @@ const PAGES = {
   '/liga-bericht': 'liga-bericht.html',
   '/statistik-tv': 'statistik-tv.html',
   '/turnier-tv': 'turnier-tv.html', '/turnier-archiv': 'turnier-archiv.html',
-  '/verwaltung': 'verwaltung.html', '/trainingsplaene': 'trainingsplaene.html', '/mauer': 'mauer.html', '/checkliste': 'checkliste.html',
+  '/verwaltung': 'verwaltung.html', '/trainingsplaene': 'trainingsplaene.html', '/mauer': 'mauer.html', '/live': 'live.html', '/ehrentafel': 'ehrentafel.html', '/vereinsmeister-tv': 'ehrentafel.html', '/checkliste': 'checkliste.html',
   '/rangliste': 'rangliste.html', '/rangliste-tv': 'rangliste-tv.html',
   '/getraenke': 'getraenke.html', '/sponsoren': 'sponsoren.html', '/sponsoren-tv': 'sponsoren-tv.html', '/kurzanleitung': 'kurzanleitung.html', '/termine': 'termine.html',
   '/vereinsliga': 'vereinsliga.html', '/blind': 'blind.html',
@@ -154,7 +154,7 @@ const server = http.createServer(function (req, res) {
     });
   }
 
-  const isFile = /^\/(icon\.svg|logo\.png|dartmeta\.js|local\.js|local-core\.js|sponsor\.js)$/.test(p);
+  const isFile = /^\/(icon\.svg|logo\.png|dartmeta\.js|qrcode\.js|local\.js|local-core\.js|sponsor\.js)$/.test(p);
   if (req.method === 'GET' && (PAGES[p] || isFile)) {
     const file = PAGES[p] || p.slice(1);
     return fs.readFile(path.join(PUB, file), function (err, data) {

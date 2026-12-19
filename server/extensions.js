@@ -280,4 +280,38 @@ EXT.sponsors = {
   }
 };
 
+/* ---------- Ehrentafel: Vereinsmeister und Turniersieger nach Jahren ---------- */
+EXT.ehrentafel = {
+  empty: function () { return { items: [] }; },
+  act: function (d, q) {
+    if (!Array.isArray(d.items)) d.items = [];
+    function names(x) { return (Array.isArray(x) ? x : String(x || '').split(',')).map(n => clean(n, 30)).filter(Boolean).slice(0, 4); }
+    function best(x) {
+      x = x || {}; const o = {};
+      ['avg', 'hf', 'c180'].forEach(function (k) { const v = Number(x[k]); if (x[k + 'By'] && isFinite(v) && v > 0) { o[k] = Math.round(v * 100) / 100; o[k + 'By'] = clean(x[k + 'By'], 30); } });
+      return o;
+    }
+    if (q.action === 'add' || q.action === 'edit') {
+      const year = Math.round(Number(q.year));
+      if (!(year >= 1950 && year <= 2100)) throw new Error('Bitte ein gültiges Jahr eingeben');
+      const first = clean(q.first, 30);
+      if (!first) throw new Error('Bitte den Sieger eintragen');
+      const it = { year: year, title: clean(q.title, 50) || 'Vereinsmeister', first: first, second: clean(q.second, 30), third: names(q.third),
+        best: best(q.best), note: clean(q.note, 120), tid: clean(q.tid, 40) };
+      if (q.action === 'add') { it.id = uid(); d.items.push(it); }
+      else {
+        const i = d.items.findIndex(x => x.id === q.id);
+        if (i < 0) throw new Error('Eintrag nicht gefunden');
+        it.id = q.id; d.items[i] = it;
+      }
+    } else if (q.action === 'remove') {
+      const n = d.items.length; d.items = d.items.filter(x => x.id !== q.id);
+      if (d.items.length === n) throw new Error('Eintrag nicht gefunden');
+    } else throw new Error('Unbekannte Aktion');
+    // Neueste Jahre zuerst, innerhalb eines Jahres nach Titel
+    d.items.sort((a, b) => b.year - a.year || a.title.localeCompare(b.title, 'de'));
+    return { ok: true };
+  }
+};
+
 module.exports = EXT;

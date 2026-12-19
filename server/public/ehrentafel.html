@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<script src="/local.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>Vereinsmeister – Dart Live</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #071d47; color: #fff; font-family: Arial, Helvetica, sans-serif; font-size: 16px; }
+button, input { font-family: inherit; font-size: inherit; }
+button { cursor: pointer; border: 0; color: inherit; background: none; }
+#top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: #0b2d6b; border-bottom: 2px solid #fff; }
+#top b { font-size: 19px; letter-spacing: 1px; text-transform: uppercase; } #top a, #top button { color: #b7d3ff; font-size: 14px; margin-left: 14px; text-decoration: underline; }
+#main { max-width: 1100px; margin: 0 auto; padding: 12px 12px 60px; }
+h3 { font-size: 14px; color: #b7d3ff; text-transform: uppercase; letter-spacing: 1px; margin: 18px 0 8px; }
+.yr { display: flex; align-items: baseline; gap: 12px; margin: 20px 0 8px; border-bottom: 2px solid #c9a227; padding-bottom: 4px; }
+.yr b { font-size: 30px; color: #ffd34d; letter-spacing: 1px; }
+.grid { display: flex; flex-wrap: wrap; gap: 10px; }
+.hon { flex: 1 1 300px; background: #0b2d6b; border: 1px solid #3f6fbf; border-left: 5px solid #c9a227; border-radius: 10px; padding: 12px 14px; }
+.hon .ti { color: #b7d3ff; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+.hon .w1 { font-size: 26px; font-weight: bold; color: #ffd34d; margin: 4px 0 6px; }
+.hon .w { font-size: 16px; margin: 2px 0; } .hon .w span { display: inline-block; width: 1.7em; }
+.hon .bs { margin-top: 8px; padding-top: 6px; border-top: 1px solid #23498f; color: #b7d3ff; font-size: 13px; line-height: 1.5; }
+.hon .bs b { color: #fff; }
+.hon .nt { margin-top: 6px; font-size: 13px; color: #b7d3ff; font-style: italic; }
+.hon .ed { margin-top: 8px; }
+.card { background: #0b2d6b; border: 1px solid #3f6fbf; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+table.rk { width: 100%; border-collapse: collapse; } table.rk td { padding: 6px 4px; border-top: 1px solid #23498f; } table.rk td.n { text-align: right; font-weight: bold; color: #ffd34d; width: 4em; }
+.btn { display: inline-block; padding: 8px 12px; border-radius: 7px; background: #fff; color: #071d47; font-weight: bold; margin: 4px 5px 0 0; font-size: 14px; text-decoration: none; }
+.btn.sec { background: #10377f; color: #fff; border: 1px solid #3f6fbf; } .btn.warn { background: #6b1d2d; color: #fff; }
+input[type=text], input[type=number] { width: 100%; padding: 9px 10px; border-radius: 6px; border: 2px solid #3f6fbf; background: #fff; color: #071d47; margin-bottom: 8px; }
+label.f { display: block; color: #b7d3ff; font-size: 14px; margin: 8px 0 4px; }
+.seg button { padding: 8px 12px; border-radius: 6px; background: #10377f; border: 1px solid #3f6fbf; margin: 0 6px 6px 0; } .seg button.on { background: #fff; color: #071d47; font-weight: bold; }
+.row2 { display: flex; gap: 10px; } .row2 > div { flex: 1 1 0; }
+.note { color: #b7d3ff; font-size: 14px; margin: 6px 0; line-height: 1.4; }
+.arch button { display: block; width: 100%; text-align: left; padding: 9px 10px; border-radius: 6px; background: #10377f; border: 1px solid #3f6fbf; margin-bottom: 6px; }
+.arch small { color: #b7d3ff; }
+#msg { font-weight: bold; min-height: 20px; color: #ffb3b3; }
+.empty { text-align: center; color: #b7d3ff; padding: 40px 10px; font-size: 18px; }
+/* Fernseher: ohne Bedienelemente, Schrift wächst mit dem Bildschirm */
+body.tv #top { position: static; padding: 0.4em 0.8em; } body.tv #top b { font-size: 1.6em; } body.tv #top a, body.tv #top button { display: none; }
+body.tv #main { max-width: none; padding: 0.4em 0.8em; }
+body.tv .hon { flex: 0 0 32.5%; font-size: 1em; padding: 0.5em 0.7em; } body.tv .grid { gap: 0.5em; }
+body.tv h3 { font-size: 0.9em; margin: 0.8em 0 0.3em; } body.tv .hon .nt { font-size: 0.8em; } body.tv table.rk td { padding: 0.25em 0.3em; } body.tv .card { padding: 0.4em 0.7em; } body.tv .ed, body.tv .tools { display: none; }
+body.tv .yr { margin: 0.6em 0 0.3em; } body.tv .yr b { font-size: 2em; }
+body.tv .hon .w1 { font-size: 1.8em; margin: 0.15em 0 0.25em; } body.tv .hon .w { font-size: 1.1em; } body.tv .hon .ti, body.tv .hon .bs { font-size: 0.85em; }
+</style>
+</head>
+<body>
+<div id="top"><b><img src="/logo.png" alt="" onerror="this.style.display='none'" style="height:1.7em;vertical-align:middle;margin:-.35em .5em -.3em 0">Vereinsmeister</b><span><button id="edbtn" type="button">Bearbeiten</button><a href="/">Start</a></span></div>
+<div id="main">Lade …</div>
+<script>
+(function () {
+  'use strict';
+  var D = null, A = null, editMode = false, form = null, msg = '';
+  var TV = /-tv/.test(location.pathname) || /tv=1/.test(location.search);
+  var TITLES = ['Vereinsmeister', 'Vereinsmeister Doppel', 'Pokalsieger', 'Jahresrangliste'];
+  if (TV) document.body.className = 'tv';
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function num1(v) { return (Math.round(v * 10) / 10).toFixed(1).replace('.', ','); }
+  function req(method, url, body, cb) {
+    var r = new XMLHttpRequest(); r.open(method, url + (url.indexOf('?') < 0 ? '?' : '&') + '_=' + Date.now(), true);
+    r.onreadystatechange = function () { if (r.readyState !== 4) return; var d = null; try { d = JSON.parse(r.responseText); } catch (e) {} cb(r.status >= 200 && r.status < 300 ? null : ((d && d.error) || 'Keine Verbindung zum Server'), d); };
+    if (body) { r.setRequestHeader('Content-Type', 'application/json'); r.send(JSON.stringify(body)); } else r.send();
+  }
+  function load() { req('GET', '/api/x/ehrentafel', null, function (e, d) { if (!e && d) { D = d; if (!D.items) D.items = []; } render(); }); }
+  function act(body) {
+    req('POST', '/api/x/ehrentafel', body, function (e) {
+      if (e) { msg = e; render(); return; }
+      msg = ''; form = null; load();
+    });
+  }
+
+  function bestHTML(b) {
+    if (!b) return '';
+    var p = [];
+    if (b.avg) p.push('Bester &Oslash; <b>' + num1(b.avg) + '</b> ' + esc(b.avgBy));
+    if (b.hf) p.push('High Finish <b>' + b.hf + '</b> ' + esc(b.hfBy));
+    if (b.c180) p.push('180er <b>' + b.c180 + '×</b> ' + esc(b.c180By));
+    return p.length ? '<div class="bs">' + p.join('<br>') + '</div>' : '';
+  }
+  function honHTML(it) {
+    var h = '<div class="hon"><div class="ti">' + esc(it.title) + '</div><div class="w1">&#127942; ' + esc(it.first) + '</div>';
+    if (it.second) h += '<div class="w"><span>&#129352;</span>' + esc(it.second) + '</div>';
+    if (it.third && it.third.length) h += '<div class="w"><span>&#129353;</span>' + it.third.map(esc).join(', ') + '</div>';
+    h += bestHTML(it.best);
+    if (it.note) h += '<div class="nt">' + esc(it.note) + '</div>';
+    if (editMode) h += '<div class="ed"><button class="btn sec" data-edit="' + it.id + '">Bearbeiten</button><button class="btn warn" data-del="' + it.id + '">Löschen</button></div>';
+    return h + '</div>';
+  }
+  // Wer hat die meisten Titel (nur 1. Plätze)?
+  function rankHTML() {
+    var c = {}, names = [];
+    D.items.forEach(function (it) { if (!c[it.first]) { c[it.first] = { n: 0, years: [] }; names.push(it.first); } c[it.first].n++; c[it.first].years.push(it.year); });
+    if (names.length < 2) return '';
+    names.sort(function (a, b) { return c[b].n - c[a].n || a.localeCompare(b, 'de'); });
+    var h = '<h3>Die meisten Titel</h3><div class="card"><table class="rk">';
+    names.slice(0, TV ? 5 : 10).forEach(function (n) { h += '<tr><td>' + esc(n) + ' <small style="color:#b7d3ff">(' + c[n].years.join(', ') + ')</small></td><td class="n">' + c[n].n + '×</td></tr>'; });
+    return h + '</table></div>';
+  }
+
+  function formHTML() {
+    var f = form;
+    var h = '<h3>' + (f.id ? 'Eintrag bearbeiten' : 'Neuer Eintrag') + '</h3><div class="card">';
+    if (!f.id) {
+      h += '<label class="f">Aus einem beendeten Turnier übernehmen</label>';
+      if (!A) h += '<p class="note">Lade Turnierarchiv …</p>';
+      else if (!A.length) h += '<p class="note">Noch keine beendeten Turniere im Archiv. Du kannst die Plätze auch von Hand eintragen.</p>';
+      else { h += '<div class="arch">'; A.slice(0, 8).forEach(function (e, i) { h += '<button data-arch="' + i + '"><b>' + esc(e.name) + '</b> <small>· ' + esc((e.finished || '').slice(0, 10).split('-').reverse().join('.')) + ' · Sieger ' + esc(e.champion || '–') + '</small></button>'; }); h += '</div>'; }
+    }
+    h += '<label class="f">Titel</label><div class="seg">';
+    TITLES.forEach(function (t) { h += '<button data-title="' + esc(t) + '"' + (f.title === t ? ' class="on"' : '') + '>' + esc(t) + '</button>'; });
+    h += '</div><input type="text" id="f_title" maxlength="50" value="' + esc(f.title) + '" placeholder="oder eigener Titel">';
+    h += '<div class="row2"><div><label class="f">Jahr</label><input type="number" id="f_year" value="' + esc(f.year) + '"></div><div></div></div>';
+    h += '<label class="f">&#127942; Sieger</label><input type="text" id="f_first" maxlength="30" value="' + esc(f.first) + '">';
+    h += '<label class="f">&#129352; Platz 2</label><input type="text" id="f_second" maxlength="30" value="' + esc(f.second) + '">';
+    h += '<label class="f">&#129353; Platz 3 (mehrere mit Komma trennen)</label><input type="text" id="f_third" maxlength="70" value="' + esc((f.third || []).join(', ')) + '">';
+    h += '<label class="f">Bemerkung (optional)</label><input type="text" id="f_note" maxlength="120" value="' + esc(f.note) + '" placeholder="z. B. Finale 4:3 nach Matchdarts">';
+    if (f.best && (f.best.avg || f.best.hf || f.best.c180)) h += '<label class="f">Bestwerte aus dem Turnier</label>' + bestHTML(f.best).replace('class="bs"', 'class="note"');
+    h += '<div id="msg">' + esc(msg) + '</div><button class="btn" data-a="save">Speichern</button><button class="btn sec" data-a="cancel">Abbrechen</button></div>';
+    return h;
+  }
+  function readForm() {
+    form.title = $('f_title').value; form.year = $('f_year').value; form.first = $('f_first').value;
+    form.second = $('f_second').value; form.third = $('f_third').value.split(','); form.note = $('f_note').value;
+    form.third = form.third.map(function (s) { return s.replace(/^\s+|\s+$/g, ''); }).filter(function (s) { return s; });
+  }
+  // Platzierungen und Bestwerte aus dem Turnierarchiv übernehmen
+  function fromArchive(e) {
+    var p = e.podium || {}, st = e.stats || [], b = {};
+    var played = st.filter(function (s) { return s.darts >= 9; });
+    played.forEach(function (s) {
+      if (!b.avg || s.avg > b.avg) { b.avg = s.avg; b.avgBy = s.name; }
+      if (s.hf && (!b.hf || s.hf > b.hf)) { b.hf = s.hf; b.hfBy = s.name; }
+      if (s.c180 && (!b.c180 || s.c180 > b.c180)) { b.c180 = s.c180; b.c180By = s.name; }
+    });
+    form.first = p.first || e.champion || ''; form.second = p.second || ''; form.third = p.third || [];
+    form.best = b; form.tid = e.id; form.year = (e.finished || '').slice(0, 4) || form.year;
+    if (!form.note) form.note = e.name;
+  }
+
+  function render() {
+    var h = '';
+    $('edbtn').innerHTML = editMode ? 'Fertig' : 'Bearbeiten';
+    if (!D) { $('main').innerHTML = '<div class="empty">Keine Verbindung zum Server</div>'; return; }
+    if (editMode) h += '<div class="tools">' + (form ? formHTML() : '<button class="btn" data-a="new">+ Neuer Eintrag</button><p class="note">Tipp: Am Fernseher zeigt <b>' + esc(location.host) + '/vereinsmeister-tv</b> die Ehrentafel groß an.</p>') + '</div>';
+    if (!D.items.length) h += '<div class="empty">&#127942;<br>Noch keine Einträge.' + (editMode ? '' : '<br><small>Über „Bearbeiten“ oben rechts den ersten Vereinsmeister eintragen.</small>') + '</div>';
+    var year = null;
+    D.items.forEach(function (it) {
+      if (it.year !== year) { if (year !== null) h += '</div>'; year = it.year; h += '<div class="yr"><b>' + it.year + '</b></div><div class="grid">'; }
+      h += honHTML(it);
+    });
+    if (year !== null) h += '</div>';
+    h += rankHTML();
+    $('main').innerHTML = h;
+    if (TV) fitTV();
+  }
+  // Fernseher: Schrift so groß wie möglich, ohne dass gescrollt werden muss
+  function fitTV() {
+    var w = window.innerWidth, hh = window.innerHeight, fs = Math.max(10, Math.floor(w / 60));
+    document.body.style.fontSize = fs + 'px';
+    while (document.body.scrollHeight > hh + 2 && fs > 9) { fs--; document.body.style.fontSize = fs + 'px'; }
+  }
+
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    while (t && t !== document.body && !(t.getAttribute && (t.getAttribute('data-a') || t.getAttribute('data-edit') || t.getAttribute('data-del') || t.getAttribute('data-title') !== null && t.getAttribute('data-title') || t.getAttribute('data-arch') !== null && t.getAttribute('data-arch') || t.id === 'edbtn'))) t = t.parentNode;
+    if (!t || t === document.body) return;
+    var g = function (k) { return t.getAttribute(k); };
+    if (t.id === 'edbtn') { editMode = !editMode; form = null; msg = ''; render(); return; }
+    if (g('data-a') === 'new') {
+      form = { title: 'Vereinsmeister', year: new Date().getFullYear(), first: '', second: '', third: [], note: '', best: null };
+      render();
+      req('GET', '/api/x/archiv', null, function (e, d) { A = (!e && d && d.list) ? d.list : []; if (form) { readForm(); render(); } });
+      return;
+    }
+    if (g('data-a') === 'cancel') { form = null; msg = ''; render(); return; }
+    if (g('data-a') === 'save') {
+      readForm();
+      act({ action: form.id ? 'edit' : 'add', id: form.id, year: form.year, title: form.title, first: form.first, second: form.second, third: form.third, note: form.note, best: form.best, tid: form.tid });
+      return;
+    }
+    if (g('data-title') !== null && g('data-title')) { readForm(); form.title = g('data-title'); render(); return; }
+    if (g('data-arch') !== null && g('data-arch')) { readForm(); fromArchive(A[+g('data-arch')]); render(); return; }
+    if (g('data-edit')) {
+      var it = D.items.filter(function (x) { return x.id === g('data-edit'); })[0];
+      if (it) { form = JSON.parse(JSON.stringify(it)); msg = ''; render(); window.scrollTo(0, 0); }
+      return;
+    }
+    if (g('data-del')) { if (confirm('Diesen Eintrag wirklich löschen?')) act({ action: 'remove', id: g('data-del') }); return; }
+  });
+  if (/edit=1/.test(location.search)) editMode = true;
+  window.onresize = function () { if (TV) fitTV(); };
+  load();
+  // Fernseher aktualisiert sich alle 60 Sekunden selbst
+  if (TV) setInterval(load, 60000);
+})();
+</script>
+</body>
+</html>

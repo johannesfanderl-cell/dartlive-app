@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<script src="/local.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b2d6b">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>Live – Dart Live</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #071d47; color: #fff; font-family: Arial, Helvetica, sans-serif; font-size: 16px; }
+button, select { font-family: inherit; font-size: inherit; }
+button { cursor: pointer; border: 0; color: inherit; background: none; }
+#top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #0b2d6b; border-bottom: 2px solid #fff; }
+#top b { font-size: 18px; letter-spacing: 1px; text-transform: uppercase; }
+#top small { color: #b7d3ff; font-size: 12px; } #top small i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #4cd964; margin-right: 5px; vertical-align: 0; }
+#top small.off i { background: #ff6b6b; }
+#main { max-width: 720px; margin: 0 auto; padding: 10px 10px 60px; }
+.tt { font-size: 20px; font-weight: bold; margin: 4px 2px 2px; } .ph { color: #b7d3ff; font-size: 14px; margin: 0 2px 8px; }
+h3 { font-size: 13px; color: #b7d3ff; text-transform: uppercase; letter-spacing: 1px; margin: 16px 2px 6px; }
+.card { background: #0b2d6b; border: 1px solid #3f6fbf; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+.me { border: 2px solid #c9a227; }
+.me .big { font-size: 19px; font-weight: bold; margin: 4px 0; } .me .big em { font-style: normal; color: #ffd34d; }
+.me select { width: 100%; padding: 9px 8px; border-radius: 6px; border: 2px solid #3f6fbf; background: #fff; color: #071d47; margin-top: 4px; }
+.lab { color: #b7d3ff; font-size: 13px; }
+.tabs { display: flex; gap: 6px; margin: 12px 0 4px; } .tabs button { flex: 1 1 0; padding: 10px 4px; border-radius: 8px; background: #10377f; border: 1px solid #3f6fbf; font-weight: bold; } .tabs button.on { background: #fff; color: #071d47; }
+table.l { width: 100%; border-collapse: collapse; } table.l td { padding: 8px 4px; border-top: 1px solid #23498f; vertical-align: middle; }
+table.l tr:first-child td { border-top: 0; }
+td.bd { width: 2.2em; text-align: center; font-weight: bold; background: #c9a227; color: #071d47; border-radius: 6px; }
+td.sc { text-align: right; white-space: nowrap; font-weight: bold; width: 4.6em; } td.sc small { display: block; font-weight: normal; color: #b7d3ff; font-size: 12px; }
+td.live { color: #4cd964; } td.g { width: 1.6em; text-align: center; color: #b7d3ff; font-size: 13px; }
+td.nr { width: 1.8em; color: #ffd34d; font-weight: bold; }
+.hl { color: #ffd34d; font-weight: bold; }
+table.st { width: 100%; border-collapse: collapse; font-size: 15px; } table.st th { color: #b7d3ff; font-size: 12px; font-weight: normal; text-align: center; padding: 4px 2px; }
+table.st td { padding: 7px 2px; border-top: 1px solid #23498f; text-align: center; } table.st td.n { text-align: left; } table.st tr.q td.n { font-weight: bold; }
+table.st tr.me td { background: #1a4a9e; }
+.km { margin-bottom: 6px; } .km .lab { margin-bottom: 3px; } .km table { width: 100%; border-collapse: collapse; } .km td { padding: 5px 4px; border-top: 1px solid #23498f; } .km td.s { width: 2.2em; text-align: center; font-weight: bold; } .km tr.w td { color: #ffd34d; font-weight: bold; }
+.pod { text-align: center; border: 2px solid #c9a227; } .pod .w1 { font-size: 26px; font-weight: bold; color: #ffd34d; margin: 4px 0; } .pod .w { font-size: 16px; margin: 3px 0; }
+.board { display: flex; align-items: center; gap: 10px; } .board .p { flex: 1 1 0; min-width: 0; } .board .p b { display: block; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .board .p span { font-size: 28px; font-weight: bold; }
+.board .p.on b:before { content: "\25B6 "; color: #ffd34d; } .board .vs { color: #b7d3ff; font-size: 13px; text-align: center; }
+.empty { text-align: center; color: #b7d3ff; padding: 30px 10px; }
+.foot { text-align: center; color: #b7d3ff; font-size: 12px; margin-top: 18px; } .foot a { color: #b7d3ff; }
+</style>
+</head>
+<body>
+<div id="top"><b><img src="/logo.png" alt="" onerror="this.style.display='none'" style="height:1.6em;vertical-align:middle;margin:-.35em .5em -.3em 0">Live</b><small id="upd"><i></i>verbinde …</small></div>
+<div id="main">Lade …</div>
+<script>
+(function () {
+  'use strict';
+  var S = null, tab = 'spiele', me = '', okAt = 0;
+  try { tab = localStorage.getItem('live-tab') || 'spiele'; me = localStorage.getItem('live-me') || ''; } catch (e) {}
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+
+  function load() {
+    var r = new XMLHttpRequest(); r.open('GET', '/api/state?_=' + Date.now(), true);
+    r.onreadystatechange = function () {
+      if (r.readyState !== 4) return;
+      var d = null; try { d = JSON.parse(r.responseText); } catch (e) {}
+      if (r.status === 200 && d) { S = d; okAt = new Date().getTime(); if (!(document.activeElement && document.activeElement.id === 'mesel')) render(); }
+      status();
+    };
+    r.send();
+  }
+  function status() {
+    var u = $('upd'), d = new Date(okAt), off = !okAt || new Date().getTime() - okAt > 15000;
+    u.className = off ? 'off' : '';
+    u.innerHTML = '<i></i>' + (okAt ? (off ? 'keine Verbindung · ' : 'live · ') + two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds()) : 'verbinde …');
+  }
+  function nm(n) { return n === me && me ? '<span class="hl">' + esc(n) + '</span>' : esc(n); }
+  function boardOf(m) {
+    var b = S.boards && S.boards[m.board];
+    return (b && b.tmatch === m.id && b.players && b.status === 'play') ? b : null;
+  }
+  function liveCell(m) {
+    var b = boardOf(m);
+    if (m.status === 'running' && b) {
+      var p = b.players;
+      return '<td class="sc live">' + p[0].legs + ':' + p[1].legs + '<small>Rest ' + p[0].rem + ' / ' + p[1].rem + '</small></td>';
+    }
+    return '<td class="sc"><small>bereit</small></td>';
+  }
+  function hasMe(m) { return me && (m.p1 === me || m.p2 === me || (m.hp && m.hp.indexOf(me) >= 0) || (m.gp && m.gp.indexOf(me) >= 0)); }
+  function opp(m) { return m.p1 === me ? m.p2 : m.p1; }
+
+  // Karte „Mein Spieler“: nächstes Spiel, Platz in der Gruppe
+  function meCard(T) {
+    var players = (T.players || []).slice().sort(function (a, b) { return a.localeCompare(b, 'de'); });
+    if (me && players.indexOf(me) < 0) me = '';
+    var h = '<div class="card me"><div class="lab">Mein Spieler</div><select id="mesel"><option value="">– Namen wählen –</option>';
+    players.forEach(function (p) { h += '<option' + (p === me ? ' selected' : '') + '>' + esc(p) + '</option>'; });
+    h += '</select>';
+    if (me) {
+      var cur = null, i, m, up = S.upcoming || [], pos = -1;
+      for (i = 0; i < T.matches.length; i++) { m = T.matches[i]; if (hasMe(m) && (m.status === 'running' || m.status === 'assigned')) cur = m; }
+      for (i = 0; i < up.length; i++) if (up[i].p1 === me || up[i].p2 === me) { pos = i; break; }
+      if (cur) {
+        var b = boardOf(cur);
+        h += '<div class="big">' + (cur.status === 'running' && b ? 'Läuft auf <em>Scheibe ' + cur.board + '</em> gegen ' + esc(opp(cur)) + ' · ' + b.players[0].legs + ':' + b.players[1].legs : 'Jetzt zur <em>Scheibe ' + cur.board + '</em> – gegen ' + esc(opp(cur))) + '</div>';
+      } else if (pos >= 0) {
+        h += '<div class="big">' + (pos === 0 ? 'Du bist <em>als Nächstes</em> dran' : 'Noch <em>' + pos + ' Spiel' + (pos > 1 ? 'e' : '') + '</em> vor dir') + ' – gegen ' + esc(up[pos].p1 === me ? up[pos].p2 : up[pos].p1) + '</div>';
+      } else {
+        var open = T.matches.filter(function (x) { return hasMe(x) && x.status === 'pending'; });
+        h += '<div class="big">' + (open.length ? 'Später: noch ' + open.length + ' Spiel' + (open.length > 1 ? 'e' : '') : (T.status === 'done' ? 'Turnier beendet' : 'Gerade kein Spiel offen')) + '</div>';
+      }
+      // Platz in der Gruppe
+      var st = S.standings || {};
+      for (var g in st) for (i = 0; i < st[g].length; i++) if (st[g][i].name === me) h += '<div class="lab">' + (T.cfg && T.cfg.mode === 'liga' ? 'Tabelle' : 'Gruppe ' + esc(g)) + ': Platz ' + st[g][i].rank + ' · ' + st[g][i].pts + ' Punkte · Legs ' + st[g][i].lf + ':' + st[g][i].la + '</div>';
+    }
+    return h + '</div>';
+  }
+
+  function gamesTab(T) {
+    var run = [], last = [], i, m;
+    for (i = 0; i < T.matches.length; i++) {
+      m = T.matches[i];
+      if (m.status === 'running' || m.status === 'assigned') run.push(m);
+      else if (m.status === 'done' && m.legs && !m.bye) last.push(m);
+    }
+    run.sort(function (a, b) { return a.board - b.board; });
+    last.sort(function (a, b) { return (b.ended || 0) - (a.ended || 0); });
+    var h = '<h3>Auf den Scheiben</h3><div class="card"><table class="l">';
+    if (!run.length) h += '<tr><td>–</td></tr>';
+    run.forEach(function (x) { h += '<tr><td class="bd">' + x.board + '</td><td>' + nm(x.p1) + ' – ' + nm(x.p2) + (x.label ? '<div class="lab">' + esc(x.label) + '</div>' : '') + '</td>' + liveCell(x) + '</tr>'; });
+    h += '</table></div><h3>Als Nächstes</h3><div class="card"><table class="l">';
+    var up = S.upcoming || [];
+    if (!up.length) h += '<tr><td>–</td></tr>';
+    up.forEach(function (x, k) { h += '<tr><td class="nr">' + (k + 1) + '.</td><td>' + nm(x.p1) + ' – ' + nm(x.p2) + '</td>' + (x.group ? '<td class="g">' + esc(x.group) + '</td>' : '') + '</tr>'; });
+    h += '</table></div><h3>Ergebnisse</h3><div class="card"><table class="l">';
+    if (!last.length) h += '<tr><td>–</td></tr>';
+    last.slice(0, 30).forEach(function (x) {
+      h += '<tr><td>' + (x.winner === x.p1 ? '<b>' + nm(x.p1) + '</b>' : nm(x.p1)) + ' – ' + (x.winner === x.p2 ? '<b>' + nm(x.p2) + '</b>' : nm(x.p2)) + (x.label ? '<div class="lab">' + esc(x.label) + '</div>' : '') + '</td><td class="sc">' + x.legs[0] + ':' + x.legs[1] + '</td></tr>';
+    });
+    return h + '</table></div>';
+  }
+  function tableTab(T) {
+    var st = S.standings || {}, h = '', liga = T.cfg && T.cfg.mode === 'liga';
+    (T.groups || []).forEach(function (g) {
+      var rows = st[g.name] || [];
+      h += '<h3>' + (liga ? 'Tabelle' : 'Gruppe ' + esc(g.name)) + '</h3><div class="card"><table class="st"><tr><th>#</th><th style="text-align:left">Spieler</th><th>Sp</th><th>Legs</th><th>+/-</th><th>Pkt</th></tr>';
+      rows.forEach(function (r) {
+        h += '<tr class="' + (r.q ? 'q' : '') + (r.name === me ? ' me' : '') + '"><td>' + r.rank + '</td><td class="n">' + esc(r.name) + '</td><td>' + r.played + '</td><td>' + r.lf + ':' + r.la + '</td><td>' + (r.diff > 0 ? '+' : '') + r.diff + '</td><td><b>' + r.pts + '</b></td></tr>';
+      });
+      h += '</table></div>';
+    });
+    if (S.blindTable) {
+      h += '<h3>Tabelle</h3><div class="card"><table class="st"><tr><th>#</th><th style="text-align:left">Spieler</th><th>Sp</th><th>Siege</th><th>Legs</th><th>Pkt</th></tr>';
+      S.blindTable.forEach(function (r, k) { h += '<tr class="' + (r.name === me ? 'me' : '') + '"><td>' + (r.rank || k + 1) + '</td><td class="n">' + esc(r.name) + '</td><td>' + (r.played || 0) + '</td><td>' + (r.won || 0) + '</td><td>' + (r.lf || 0) + ':' + (r.la || 0) + '</td><td><b>' + (r.pts || 0) + '</b></td></tr>'; });
+      h += '</table></div>';
+    }
+    return h || '<div class="empty">Keine Tabelle in diesem Modus</div>';
+  }
+  function koTab(T) {
+    var ko = T.matches.filter(function (m) { return m.phase === 'ko' || m.phase === 'dko'; });
+    if (!ko.length) return '<div class="empty">Die K.-o.-Runde beginnt nach der Gruppenphase.</div>';
+    // Gruppiert nach Runde, späteste Runde (Finale) zuerst
+    var labs = [], by = {};
+    ko.forEach(function (m) { var l = m.label || 'K.-o.'; if (!by[l]) { by[l] = []; labs.push(l); } by[l].push(m); });
+    labs.reverse();
+    var h = '';
+    labs.forEach(function (l) {
+      h += '<h3>' + esc(l) + '</h3><div class="card">';
+      by[l].forEach(function (m) {
+        if (m.skip) return;
+        var b = boardOf(m), lg = m.legs || (b ? [b.players[0].legs, b.players[1].legs] : ['', '']), none = m.bye ? 'Freilos' : '…';
+        h += '<div class="km">' + (m.status === 'running' || m.status === 'assigned' ? '<div class="lab">Scheibe ' + m.board + (m.status === 'running' ? ' · läuft' : '') + '</div>' : '') + '<table>' +
+          '<tr' + (m.winner && m.winner === m.p1 ? ' class="w"' : '') + '><td>' + (m.p1 ? nm(m.p1) : none) + '</td><td class="s">' + lg[0] + '</td></tr>' +
+          '<tr' + (m.winner && m.winner === m.p2 ? ' class="w"' : '') + '><td>' + (m.p2 ? nm(m.p2) : none) + '</td><td class="s">' + lg[1] + '</td></tr></table></div>';
+      });
+      h += '</div>';
+    });
+    return h;
+  }
+  // Ohne Turnier: was läuft gerade an den Scheiben?
+  function boardsView() {
+    var h = '<div class="tt">Scheiben live</div><div class="ph">Kein Turnier aktiv</div>', any = false;
+    for (var n = 1; n <= 8; n++) {
+      var b = S.boards && S.boards[n];
+      if (!b || b.status !== 'play' || !b.players) continue;
+      any = true;
+      h += '<h3>Scheibe ' + n + '</h3><div class="card"><div class="board">';
+      b.players.forEach(function (p, i) { h += (i ? '<div class="vs">' + (b.players.length === 2 ? 'Legs<br>' + b.players[0].legs + ':' + b.players[1].legs : '') + '</div>' : '') + '<div class="p' + (b.turn === i ? ' on' : '') + '"><b>' + esc(p.name) + '</b><span>' + p.rem + '</span></div>'; });
+      h += '</div></div>';
+    }
+    if (!any) h += '<div class="empty">Gerade läuft kein Spiel.</div>';
+    return h;
+  }
+
+  function render() {
+    if (!S) return;
+    var T = S.tournament, h = '';
+    if (!T || T.type === 'league' || T.status === 'setup') { $('main').innerHTML = boardsView() + foot(); return; }
+    var liga = T.cfg && T.cfg.mode === 'liga';
+    var phase = { groups: liga ? 'Jeder gegen jeden' : 'Gruppenphase', ko: 'K.-o.-Runde', done: 'Beendet' }[T.status] || '';
+    if (T.type === 'blind') phase = T.status === 'done' ? 'Beendet' : 'Runde ' + T.round + ' von ' + T.cfg.rounds;
+    h += '<div class="tt">' + esc(T.name) + '</div><div class="ph">' + phase + '</div>';
+    var p = S.podium;
+    if (T.status === 'done' && (p || T.champion)) {
+      h += '<div class="card pod"><div class="lab">Sieger</div><div class="w1">&#127942; ' + esc(p && p.first ? p.first : T.champion) + '</div>';
+      if (p && p.second) h += '<div class="w">&#129352; ' + esc(p.second) + '</div>';
+      if (p && p.third && p.third.length) h += '<div class="w">&#129353; ' + p.third.map(esc).join(', ') + '</div>';
+      h += '</div>';
+    }
+    h += meCard(T);
+    var hasKo = T.matches.some(function (m) { return m.phase === 'ko' || m.phase === 'dko'; }) || (T.cfg && (T.cfg.mode === 'gko' || T.cfg.mode === 'ko' || T.cfg.mode === 'dko'));
+    var tabs = [['spiele', 'Spiele'], ['tabelle', 'Tabelle']];
+    if (hasKo) tabs.push(['ko', 'K.-o.']);
+    if (T.cfg && (T.cfg.mode === 'ko' || T.cfg.mode === 'dko')) tabs.splice(1, 1);
+    var ok = false; tabs.forEach(function (t) { if (t[0] === tab) ok = true; }); if (!ok) tab = 'spiele';
+    h += '<div class="tabs">'; tabs.forEach(function (t) { h += '<button data-tab="' + t[0] + '"' + (t[0] === tab ? ' class="on"' : '') + '>' + t[1] + '</button>'; }); h += '</div>';
+    h += tab === 'tabelle' ? tableTab(T) : (tab === 'ko' ? koTab(T) : gamesTab(T));
+    $('main').innerHTML = h + foot();
+  }
+  function foot() { return '<div class="foot">Aktualisiert sich automatisch · <a href="/ehrentafel">Vereinsmeister</a></div>'; }
+
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    while (t && t !== document.body && !(t.getAttribute && t.getAttribute('data-tab'))) t = t.parentNode;
+    if (!t || t === document.body) return;
+    tab = t.getAttribute('data-tab'); store('live-tab', tab); render();
+  });
+  document.addEventListener('change', function (ev) {
+    if (ev.target && ev.target.id === 'mesel') { me = ev.target.value; store('live-me', me); render(); }
+  });
+  load();
+  setInterval(load, 4000);
+  setInterval(status, 1000);
+})();
+</script>
+</body>
+</html>
