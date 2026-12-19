@@ -48,7 +48,7 @@ label.f { display: block; color: #b7d3ff; font-size: 14px; margin: 8px 0 4px; }
     if (!D) return;
     var h = '<h3>Anzeige</h3><div class="card"><label class="f">Wechsel alle</label><div class="seg">';
     [6, 10, 15, 20, 30].forEach(function (s) { h += '<button data-sec="' + s + '"' + (D.seconds === s ? ' class="on"' : '') + '>' + s + ' s</button>'; });
-    h += '</div><label class="f">Wo erscheinen die Sponsoren?</label><div class="seg"><button data-opt="bar"' + (D.bar ? ' class="on"' : '') + '>Leiste unten am Fernseher</button><button data-opt="idle"' + (D.idle ? ' class="on"' : '') + '>Auf freien Scheiben</button></div>' +
+    h += '</div><label class="f">Wo erscheinen die Sponsoren?</label><div class="seg"><button data-opt="bar"' + (D.bar ? ' class="on"' : '') + '>Leiste am großen Fernseher</button><button data-opt="mon"' + (D.mon !== false ? ' class="on"' : '') + '>Leiste am Scheibenmonitor</button><button data-opt="idle"' + (D.idle ? ' class="on"' : '') + '>Auf freien Scheiben</button></div>' +
       '<p class="note">Zusätzlich gibt es eine Diashow nur mit Sponsoren für Pausen: <b>' + esc(location.host) + '/sponsoren-tv</b></p><a class="btn sec" href="/sponsoren-tv" target="_blank">Diashow ansehen</a></div>';
     h += '<h3>Sponsoren (' + D.items.length + ')</h3>';
     if (!D.items.length) h += '<p class="note">Noch keine Sponsoren eingetragen.</p>';
@@ -94,8 +94,8 @@ label.f { display: block; color: #b7d3ff; font-size: 14px; margin: 8px 0 4px; }
     var t = e.target; while (t && t !== document.body && !(t.attributes && Array.prototype.some.call(t.attributes, function (a) { return /^data-/.test(a.name); }))) t = t.parentNode;
     if (!t || t === document.body) return;
     var g = function (k) { return t.getAttribute(k); };
-    if (g('data-sec')) return act({ action: 'settings', seconds: +g('data-sec'), bar: D.bar, idle: D.idle });
-    if (g('data-opt')) { var o = { action: 'settings', seconds: D.seconds, bar: D.bar, idle: D.idle }; o[g('data-opt')] = !D[g('data-opt')]; return act(o); }
+    if (g('data-sec')) return act({ action: 'settings', seconds: +g('data-sec'), bar: D.bar, mon: D.mon !== false, idle: D.idle });
+    if (g('data-opt')) { var o = { action: 'settings', seconds: D.seconds, bar: D.bar, mon: D.mon !== false, idle: D.idle }; o[g('data-opt')] = !o[g('data-opt')]; return act(o); }
     if (g('data-edit')) { edit = g('data-edit'); newImg = ''; render(); window.scrollTo(0, document.body.scrollHeight); return; }
     if (g('data-toggle')) return act({ action: 'toggle', id: g('data-toggle') });
     if (g('data-up')) return act({ action: 'move', id: g('data-up'), dir: -1 });

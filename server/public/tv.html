@@ -107,6 +107,9 @@ table.vt td { font-size: 1.05em; line-height: 1.28; text-align: center; padding:
 table.vt td.dc { background: #10377f; color: #b7d3ff; font-size: 0.8em; width: 12%; }
 table.vt td.sc { color: #d3e4ff; } table.vt td.bu { color: #ff9a9a; text-decoration: line-through; }
 table.vt tr.cur td { color: #ffd34d; }
+/* Wurfliste: Seite des Spielers, der gerade wirft, hell hinterlegt; die andere Seite etwas gedämpft */
+table.vt td.ac { background: #1a4a9e; }
+table.vt td.ia { opacity: 0.6; }
 table.duo2 td.top { position: relative; }
 table.duo2 .nm.mc { text-align: center; padding: 0 2.6em; }
 .nm.mc .ar { position: absolute; margin-left: -1.1em; }
@@ -392,10 +395,12 @@ body.single .ban.lw { font-size: 1.5em; }
     h += '</tr></table><div class="vl" id="vl' + n + '"><div class="vli"><table class="vt">';
     var rows = 0; for (d = 0; d < np; d++) rows = Math.max(rows, (P[d].legv || []).length);
     function side(p, k, left) {
-      var v = (p.legv || [])[k];
-      if (k < 0) return left ? '<td class="sc"></td><td class="rs">' + (p.start || b.start) + '</td>' : '<td class="sc"></td><td class="rs">' + (p.start || b.start) + '</td>';
-      if (!v) return '<td></td><td></td>';
-      var sc = '<td class="sc' + (v[2] ? ' bu' : '') + '">' + v[0] + '</td>', rs = '<td class="rs">' + v[1] + '</td>';
+      var v = (p.legv || [])[k], ix = 0;
+      for (var z = 0; z < np; z++) if (P[z] === p) ix = z;
+      var hc = np === 2 ? (b.turn === ix ? ' ac' : ' ia') : '';
+      if (k < 0) return '<td class="sc' + hc + '"></td><td class="rs' + hc + '">' + (p.start || b.start) + '</td>';
+      if (!v) return '<td class="' + hc + '"></td><td class="' + hc + '"></td>';
+      var sc = '<td class="sc' + (v[2] ? ' bu' : '') + hc + '">' + v[0] + '</td>', rs = '<td class="rs' + hc + '">' + v[1] + '</td>';
       return sc + rs;
     }
     for (var k = -1; k < rows; k++) {
@@ -416,7 +421,7 @@ body.single .ban.lw { font-size: 1.5em; }
     el('wrap').innerHTML = h;
     // Höhen in Pixeln setzen (zuverlässiger als CSS-Höhen in alten Browsern)
     var spb = el('spbar'), barH = 0;
-    if (window.Sponsor && Sponsor.barOn()) { barH = Math.round(base * 2.2); spb.style.height = barH + 'px'; spb.style.fontSize = base + 'px'; spb.innerHTML = Sponsor.bar(); spb.style.display = 'block'; }
+    if (window.Sponsor && Sponsor.barOn(single)) { barH = Math.round(base * 2.2); spb.style.height = barH + 'px'; spb.style.fontSize = base + 'px'; spb.innerHTML = Sponsor.bar(); spb.style.display = 'block'; }
     else spb.style.display = 'none';
     var avail = s.h - el('bar').offsetHeight - barH - Math.round(base * 0.8) - 4;
     for (var j = 0; j < list.length; j++) {

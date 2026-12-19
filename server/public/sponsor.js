@@ -37,10 +37,11 @@
       '</td></tr></table>';
   };
   // Schmale Leiste unten
-  SP.barOn = function () { return !!(SP.data && SP.data.bar && SP.list().length); };
+  // Leiste unten: großer Fernseher (bar) und Scheibenmonitor (mon) lassen sich getrennt schalten
+  SP.barOn = function (mon) { return !!(SP.data && (mon ? SP.data.mon !== false : SP.data.bar) && SP.list().length); };
   SP.bar = function () {
     var it = SP.current();
-    if (!it || !SP.barOn()) return '';
+    if (!it || !SP.list().length) return '';
     return '<table style="width:100%;height:100%;border-collapse:collapse;background:#ffffff;color:#071d47"><tr>' +
       '<td style="width:1%;white-space:nowrap;padding:0 0.6em;font-size:0.6em;letter-spacing:0.08em;text-transform:uppercase;color:#3f5f99">Mit Unterstützung von</td>' +
       (it.img ? '<td style="width:1%;padding:0.1em 0.4em"><img src="' + it.img + '" alt="" style="height:1.6em;display:block"></td>' : '') +

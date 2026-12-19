@@ -1453,7 +1453,7 @@ EXT.plans = {
 };
 
 EXT.sponsors = {
-  empty: function () { return { items: [], seconds: 10, bar: true, idle: true }; },
+  empty: function () { return { items: [], seconds: 10, bar: true, mon: true, idle: true }; },
   act: function (d, q, ctx) {
     function img(x) {
       if (!x) return '';
@@ -1476,7 +1476,7 @@ EXT.sponsors = {
       const i = d.items.findIndex(x => x.id === q.id), j = i + (q.dir < 0 ? -1 : 1);
       if (i >= 0 && j >= 0 && j < d.items.length) { const t = d.items[i]; d.items[i] = d.items[j]; d.items[j] = t; }
     } else if (q.action === 'settings') {
-      d.seconds = Math.max(4, Math.min(60, Number(q.seconds) || 10)); d.bar = !!q.bar; d.idle = !!q.idle;
+      d.seconds = Math.max(4, Math.min(60, Number(q.seconds) || 10)); d.bar = !!q.bar; d.idle = !!q.idle; if ('mon' in q) d.mon = !!q.mon;
     } else throw new Error('Unbekannte Aktion');
     // Fernseher laden die Bilder nur neu, wenn sich hier etwas geändert hat
     if (ctx && ctx.state) ctx.state.sponsorsRev = Date.now();
