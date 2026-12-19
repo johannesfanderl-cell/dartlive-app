@@ -290,7 +290,7 @@ input { font-family: inherit; }
     else if (score >= 140) p.c140 = (p.c140 || 0) + 1;
     else if (score >= 100) p.c100 = (p.c100 || 0) + 1;
   }
-  function flash(t) { board.banner = t; board.bannerId = new Date().getTime(); }
+  function flash(t) { board.banner = t; board.bannerId = new Date().getTime(); board.legWin = null; }
   // Mit wie vielen Darts ist ein Checkout überhaupt möglich?
   function minDarts(score) {
     if (score <= 40 && score % 2 === 0) return 1;
@@ -391,12 +391,17 @@ input { font-family: inherit; }
       board.banner = (score >= 100 ? 'High Finish ' + score + '! ' : '') + p.name + ' gewinnt ' + res;
     } else {
       board.banner = score >= 100 ? 'High Finish ' + score + '! ' + p.name : 'Leg an ' + p.name + ' (' + score + ' Check, ' + legDarts + ' Darts)';
+      // Daten für die große Leg-Einblendung am Monitor
+      var lst = []; for (i = 0; i < np; i++) lst.push(all[i].legs);
+      board.legWin = { name: p.name, leg: board.leg, check: score, darts: legDarts,
+        avg: legDarts ? Math.round((p.start || board.start) / legDarts * 3 * 10) / 10 : 0, stand: lst.join(' : '), high: score >= 100 };
       board.leg++;
       board.legStarter = (board.legStarter + 1) % np;
       board.turn = board.legStarter;
       for (i = 0; i < np; i++) { all[i].rem = all[i].start || board.start; all[i].last = []; all[i].legv = []; }
     }
     board.bannerId = new Date().getTime();
+    if (board.status === 'done') board.legWin = null; else if (board.legWin) board.legWin.id = board.bannerId;
     save(); render();
     if (board.status === 'done') say('Game shot and the match! ' + p.name + ' gewinnt ' + (o ? p.legs + ' zu ' + o.legs : ''));
     else say('Game shot! Leg an ' + p.name + '. ' + board.players[board.turn].name + ' beginnt.');

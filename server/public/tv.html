@@ -136,6 +136,19 @@ body.single .intro .st { font-size: 1.6em; }
 .ban.go img { height: 55%; max-height: 9em; margin-bottom: 0.25em; }
 .ban.go b { font-size: 1.9em; letter-spacing: 0.08em; color: #ffd34d; }
 .ban.go small { font-size: 0.7em; color: #b7d3ff; margin-top: 0.2em; text-transform: none; }
+.ban.lw { top: 6%; bottom: 6%; padding: 0.4em; background: #071d47; color: #fff; border: 0.15em solid #c9a227; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.75em; text-transform: none; }
+body.single .ban.lw { font-size: 1.5em; }
+.ban.lw .n { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ban.lw .k { font-size: 0.9em; letter-spacing: 0.25em; color: #b7d3ff; text-transform: uppercase; }
+.ban.lw .n { font-size: 2.3em; letter-spacing: 0.04em; color: #ffd34d; text-transform: uppercase; line-height: 1.1; }
+.ban.lw .hf { font-size: 0.9em; background: #c9a227; color: #071d47; padding: 0.1em 0.6em; margin: 0.25em 0 0.1em 0; letter-spacing: 0.1em; text-transform: uppercase; }
+.ban.lw table { margin-top: 0.4em; border-collapse: collapse; }
+.ban.lw td { text-align: center; padding: 0.1em 0.8em; border-left: 0.06em solid #3f6fbf; }
+.ban.lw td:first-child { border-left: 0; }
+.ban.lw td small { display: block; font-size: 0.55em; color: #b7d3ff; font-weight: normal; letter-spacing: 0.08em; text-transform: uppercase; }
+.ban.lw td b { font-size: 1.5em; }
+.ban.lw .st { margin-top: 0.45em; font-size: 0.95em; color: #fff; }
+.ban.lw .st b { color: #ffd34d; font-size: 1.3em; margin: 0 0.2em; }
 .ban { position: absolute; left: 0; right: 0; top: 40%; padding: 0.6em 0.4em; background: #ffffff; color: #071d47; text-align: center; font-size: 1.5em; font-weight: bold; text-transform: uppercase; border-top: 0.15em solid #3f6fbf; border-bottom: 0.15em solid #3f6fbf; }
 </style>
 </head>
@@ -311,6 +324,13 @@ body.single .intro .st { font-size: 1.6em; }
     }
     if (!showIntro && b.banner && bannerUntil[n] && bannerUntil[n] > new Date().getTime()) {
       if (b.banner === 'Game on!') h += '<div class="ban go"><img src="/logo.png" alt="" onerror="this.style.display=\'none\'"><b>Game on!</b>' + (b.players && b.players[b.turn] ? '<small>' + esc(b.players[b.turn].name) + ' beginnt</small>' : '') + '</div>';
+      else if (b.legWin && b.legWin.id === b.bannerId) {
+        var lw = b.legWin;
+        h += '<div class="ban lw"><div class="k">Leg ' + lw.leg + ' gewonnen</div><div class="n">' + esc(lw.name) + '</div>' +
+          (lw.high ? '<div class="hf">High Finish</div>' : '') +
+          '<table><tr><td><small>Checkout</small><b>' + lw.check + '</b></td><td><small>Darts</small><b>' + lw.darts + '</b></td><td><small>&Oslash; Leg</small><b>' + num1(lw.avg) + '</b></td></tr></table>' +
+          '<div class="st">Stand <b>' + esc(lw.stand) + '</b></div></div>';
+      }
       else h += '<div class="ban">' + esc(b.banner) + '</div>';
     }
     h += '</div>';
