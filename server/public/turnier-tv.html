@@ -41,22 +41,35 @@ table.t tr.q td.nm { font-weight: bold; }
 .km tr.w td { background: #ffffff; color: #071d47; font-weight: bold; }
 .km tr.w td.s { background: #dfe9fa; }
 .km .lab { font-size: 0.7em; color: #b7d3ff; padding: 0.15em 0.45em; text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; overflow: hidden; }
-.km.run { border-color: #8cff9e; }
+.km.run { border: 0.16em solid #8cff9e; }
+.km.run .lab { color: #8cff9e; font-weight: bold; }
+.km.run td.s { color: #8cff9e; }
+.km.asg { border: 0.16em solid #c9a227; } .km.asg .lab { color: #ffd34d; font-weight: bold; }
+/* Siegerehrung am Turnierende */
+.pod { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 0.4em; }
+.pod td { vertical-align: bottom; text-align: center; padding: 0 0.5em; }
+.pod .nm { font-size: 2.1em; font-weight: bold; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pod .sub { font-size: 0.9em; color: #b7d3ff; margin: 0.25em 0 0.45em; white-space: nowrap; overflow: hidden; }
+.pod .blk { font-size: 4.5em; font-weight: bold; color: #071d47; padding-top: 0.12em; }
+.pod .p1 .blk { height: 2.5em; background: #ffd34d; } .pod .p1 .nm { font-size: 2.8em; color: #ffd34d; }
+.pod .p2 .blk { height: 1.75em; background: #d5deeb; } .pod .p3 .blk { height: 1.25em; background: #d8955a; }
+.pod .cup { font-size: 3.2em; line-height: 1; }
+.ptitle { text-align: center; margin-top: 0.5em; } .ptitle small { display: block; font-size: 1em; letter-spacing: 0.4em; color: #b7d3ff; text-transform: uppercase; }
+.ptitle b { display: block; font-size: 3.3em; color: #ffd34d; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.1; }
+table.best { width: 100%; border-collapse: collapse; table-layout: fixed; background: #0b2d6b; border-top: 0.18em solid #c9a227; }
+table.best td { text-align: center; padding: 0.5em 0.3em 0.6em; border-left: 0.06em solid #3f6fbf; } table.best td:first-child { border-left: 0; }
+table.best small { display: block; font-size: 0.75em; letter-spacing: 0.15em; color: #b7d3ff; text-transform: uppercase; }
+table.best b { display: block; font-size: 2.3em; color: #ffd34d; } table.best span { font-size: 1.05em; }
 .champ { margin: 0.4em; padding: 0.5em; text-align: center; background: #fff; color: #071d47; font-size: 2.2em; font-weight: bold; text-transform: uppercase; }
 .champ small { display: block; font-size: 0.45em; font-weight: normal; text-transform: none; margin-top: 0.2em; }
-.qrb { margin-top: 0.4em; text-align: center; padding: 0.4em; }
-.qrb img { display: block; margin: 0.2em auto; width: 7.5em; height: 7.5em; background: #fff; padding: 0.3em; image-rendering: pixelated; }
-.qrb b { display: block; font-size: 0.95em; color: #ffd34d; } .qrb small { display: block; font-size: 0.7em; color: #b7d3ff; }
-#bar .lv { color: #ffd34d; margin-right: 1.2em; font-size: 0.8em; text-transform: none; letter-spacing: 0; }
 .empty { padding: 3em 1em; text-align: center; font-size: 1.6em; color: #b7d3ff; }
 </style>
 </head>
 <body>
-<div id="bar"><span class="r"><span id="lvurl"></span><span id="clock"></span></span><img src="/logo.png" alt="" onerror="this.style.display='none'" style="height:1.45em;vertical-align:middle;margin:-.25em .45em -.2em 0"><span id="title">Turnier</span></div>
+<div id="bar"><span class="r" id="clock"></span><img src="/logo.png" alt="" onerror="this.style.display='none'" style="height:1.45em;vertical-align:middle;margin:-.25em .45em -.2em 0"><span id="title">Turnier</span></div>
 <div id="wrap"><div class="empty">Lade …</div></div>
 <div id="spbar" style="position:fixed;left:0;right:0;bottom:0;display:none;overflow:hidden;border-top:0.12em solid #3f6fbf"></div>
 <script src="/sponsor.js"></script>
-<script src="/qrcode.js"></script>
 <script>
 (function () {
   var S = null, version = 0;
@@ -65,16 +78,6 @@ table.t tr.q td.nm { font-weight: bold; }
   function size() {
     var w = window.innerWidth || document.documentElement.clientWidth, h = window.innerHeight || document.documentElement.clientHeight;
     document.body.style.fontSize = Math.max(9, Math.floor(Math.min(w / 58, h / 32))) + 'px';
-  }
-  // QR-Code für die Live-Seite am Handy (nur sinnvoll, wenn der Fernseher über die Pi-Adresse läuft)
-  var qrImg = null;
-  function liveUrl() { return /^(localhost|127\.)/.test(location.hostname) ? '' : 'http://' + location.host + '/live'; }
-  function qrBox() {
-    var u = liveUrl();
-    if (!u || !window.qrcode) return '';
-    if (qrImg === null) { try { var q = window.qrcode(0, 'M'); q.addData(u); q.make(); qrImg = q.createDataURL(6, 2); } catch (e) { qrImg = ''; } }
-    if (!qrImg) return '';
-    return '<div class="box qrb"><b>Live aufs Handy</b><img src="' + qrImg + '" alt=""><small>' + location.host + '/live</small></div>';
   }
   function liveLegs(m) {
     var b = S.boards && S.boards[m.board];
@@ -95,9 +98,9 @@ table.t tr.q td.nm { font-weight: bold; }
     var liga = T.cfg && T.cfg.mode === 'liga';
     var phase = { setup: 'Auslosung', groups: liga ? 'Jeder gegen jeden' : 'Gruppenphase', ko: 'K.-o.-Runde', done: 'Beendet' }[T.status];
     el('title').innerHTML = esc(T.name) + ' &middot; <span class="ph">' + phase + '</span>';
-    // Adresse der Live-Seite immer oben rechts, der große QR-Code steht in der Gruppenansicht
-    el('lvurl').innerHTML = liveUrl() ? '<span class="lv">Live: ' + esc(location.host) + '/live</span>' : '';
     if (T.type === 'blind') { el('title').innerHTML = esc(T.name) + ' &middot; <span class="ph">' + (T.status === 'done' ? 'Beendet' : 'Runde ' + T.round + ' von ' + T.cfg.rounds) + '</span>'; el('wrap').innerHTML = blindView(T); return; }
+    var podOn = T.status === 'done' && S.podium && S.podium.first && Math.floor(new Date().getTime() / 1000) % 40 < 25;
+    if (podOn) { el('title').innerHTML = esc(T.name) + ' &middot; <span class="ph">Siegerehrung</span>'; el('wrap').innerHTML = podiumView(T); fitScreen(); return; }
     if (T.status === 'setup') el('wrap').innerHTML = setupView(T);
     else if (T.status === 'groups' || liga) el('wrap').innerHTML = (T.status === 'done' ? champ(T) : '') + groupView(T);
     else if (T.cfg && T.cfg.mode === 'dko') el('wrap').innerHTML = dkoView(T);
@@ -197,13 +200,39 @@ table.t tr.q td.nm { font-weight: bold; }
     h += '</table></div></td><td><div class="box"><div class="h">Letzte Ergebnisse</div><table class="t ml">';
     if (!last.length) h += '<tr><td>–</td></tr>';
     for (var l1 = 0; l1 < last.length && l1 < 5; l1++) { var z = last[l1]; h += '<tr><td>' + esc(z.p1) + ' – ' + esc(z.p2) + '</td><td style="width:3em" class="p">' + z.legs[0] + ':' + z.legs[1] + '</td></tr>'; }
-    h += '</table></div>' + qrBox() + '</td></tr></table>';
+    h += '</table></div></td></tr></table>';
+    return h;
+  }
+  // Siegerehrung: Podest mit Platz 1–3 und die Bestwerte des Turniers
+  function podiumView(T) {
+    var p = S.podium, tb = S.tbest || { best: {}, per: {} }, per = tb.per || {}, be = tb.best || {};
+    function f1(v) { return (Math.round(v * 10) / 10).toFixed(1).replace('.', ','); }
+    function sub(n) {
+      var x = per[n]; if (!x) return '&nbsp;';
+      return (x.avg ? '&Oslash; ' + f1(x.avg) + ' &middot; ' : '') + x.won + ' von ' + x.played + ' Spielen gewonnen';
+    }
+    var third = p.third || [];
+    var h = '<div class="ptitle"><small>Sieger</small><b>' + esc(p.first) + '</b></div><table class="pod"><tr>' +
+      '<td class="p2">' + (p.second ? '<div class="nm">' + esc(p.second) + '</div><div class="sub">' + sub(p.second) + '</div>' : '') + '<div class="blk">2</div></td>' +
+      '<td class="p1"><div class="cup">&#127942;</div><div class="nm">' + esc(p.first) + '</div><div class="sub">' + sub(p.first) + '</div><div class="blk">1</div></td>' +
+      '<td class="p3">' + (third.length ? '<div class="nm">' + third.map(esc).join(' &middot; ') + '</div><div class="sub">' + (third.length === 1 ? sub(third[0]) : 'Halbfinale') + '</div>' : '') + '<div class="blk">3</div></td>' +
+      '</tr></table>';
+    var cells = [];
+    if (be.avg) cells.push(['Höchster &Oslash;', f1(be.avg.v), esc(be.avg.by)]);
+    if (be.hf) cells.push(['High Finish', be.hf.v, esc(be.hf.by)]);
+    if (be.c180) cells.push(['Meiste 180er', be.c180.v + '&times;', esc(be.c180.by)]);
+    if (be.bl) cells.push(['Kürzestes Leg', be.bl.v, 'Darts &middot; ' + esc(be.bl.by)]);
+    if (cells.length) {
+      h += '<table class="best"><tr>';
+      for (var i = 0; i < cells.length; i++) h += '<td><small>' + cells[i][0] + '</small><b>' + cells[i][1] + '</b><span>' + cells[i][2] + '</span></td>';
+      h += '</tr></table>';
+    }
     return h;
   }
   function kmatch(m) {
     var lv = liveLegs(m);
-    var h = '<div class="km' + (m.status === 'running' ? ' run' : '') + '"><div class="lab">' + esc(m.label) +
-      (m.status === 'running' ? ' &middot; Scheibe ' + m.board + ' &middot; läuft' : (m.status === 'assigned' ? ' &middot; Scheibe ' + m.board : '')) + '</div><table>';
+    var h = '<div class="km' + (m.status === 'running' ? ' run' : (m.status === 'assigned' ? ' asg' : '')) + '"><div class="lab">' + esc(m.label) +
+      (m.status === 'running' ? ' &middot; Scheibe ' + m.board + ' &middot; läuft' : (m.status === 'assigned' ? ' &middot; Scheibe ' + m.board + ' &middot; bereit' : '')) + '</div><table>';
     var l = m.legs || (lv ? lv.split(':') : ['', '']);
     var none = m.skip ? 'entfällt' : (m.bye ? 'Freilos' : '…');
     h += '<tr' + (m.winner && m.winner === m.p1 ? ' class="w"' : '') + '><td>' + esc(m.p1 || none) + '</td><td class="s">' + l[0] + '</td></tr>';
@@ -287,6 +316,8 @@ table.t tr.q td.nm { font-weight: bold; }
   }
   function clock() { var d = new Date(), m = d.getMinutes(); el('clock').innerHTML = d.getHours() + ':' + (m < 10 ? '0' : '') + m; }
   setInterval(clock, 15000); clock();
+  // Am Turnierende wechselt die Anzeige zwischen Siegerehrung und Turnierbaum
+  setInterval(function () { if (S && S.tournament && S.tournament.status === 'done' && S.podium) render(); }, 5000);
   window.onresize = render;
   if (window.Sponsor) Sponsor.onChange = render;
   poll();

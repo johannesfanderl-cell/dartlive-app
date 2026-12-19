@@ -154,7 +154,7 @@ const server = http.createServer(function (req, res) {
     });
   }
 
-  const isFile = /^\/(icon\.svg|logo\.png|dartmeta\.js|qrcode\.js|local\.js|local-core\.js|sponsor\.js)$/.test(p);
+  const isFile = /^\/(icon\.svg|logo\.png|dartmeta\.js|local\.js|local-core\.js|sponsor\.js)$/.test(p);
   if (req.method === 'GET' && (PAGES[p] || isFile)) {
     const file = PAGES[p] || p.slice(1);
     return fs.readFile(path.join(PUB, file), function (err, data) {

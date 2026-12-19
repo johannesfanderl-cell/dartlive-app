@@ -191,7 +191,6 @@ public class LocalServer {
         PAGES.put("/trainingsplaene", "trainingsplaene.html");
         PAGES.put("/mauer", "mauer.html");
         PAGES.put("/live", "live.html"); PAGES.put("/ehrentafel", "ehrentafel.html"); PAGES.put("/vereinsmeister-tv", "ehrentafel.html");
-        PAGES.put("/qrcode.js", "qrcode.js");
         PAGES.put("/challenge-tv", "best.html");
         PAGES.put("/local.js", "local.js");
         PAGES.put("/local-core.js", "local-core.js");

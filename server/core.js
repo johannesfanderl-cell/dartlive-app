@@ -33,7 +33,7 @@ function createCore(storage) {
 
   function backup() {
     const live = JSON.parse(JSON.stringify(state));
-    delete live.standings; delete live.upcoming; delete live.leagueScore; delete live.blindTable; delete live.podium;
+    delete live.standings; delete live.upcoming; delete live.leagueScore; delete live.blindTable; delete live.podium; delete live.tbest;
     return { app: 'Dart Live', format: 1, date: new Date().toISOString(), live: live, matches: archive, results: results, extra: extra };
   }
   function restore(b) {
@@ -60,6 +60,7 @@ function createCore(storage) {
     delete state.blindTable;
     delete state.podium;
     delete state.upcoming;
+    delete state.tbest;
     if (T && T.status !== 'setup' && T.status !== 'done') { try { state.upcoming = TN.upcoming(T, 6); } catch (e) { /* Vorschau ist nur Anzeige */ } }
     if (T && T.type === 'league') { delete state.standings; state.leagueScore = TN.leagueScore(T); return; }
     if (T && T.type === 'blind') { delete state.standings; state.blindTable = TN.blindStandings(T); return; }
@@ -69,7 +70,35 @@ function createCore(storage) {
     state.standings = {};
     T.groups.forEach(function (g) { state.standings[g.name] = TN.standings(T, g.name).map(function (r) { r.q = !!q[r.name]; return r; }); });
     const pod = TN.podium(T);
-    if (pod) state.podium = pod;
+    if (pod) { state.podium = pod; state.tbest = tournamentBest(T); }
+  }
+  // Bestwerte eines beendeten Turniers für die Siegerehrung (aus den an den Tablets gespielten Spielen)
+  function tournamentBest(T) {
+    const ids = {}, per = {}, best = {};
+    T.matches.forEach(function (m) {
+      ids[m.id] = 1;
+      if (m.status !== 'done' || m.bye || !m.legs) return;
+      [m.p1, m.p2].forEach(function (n) { if (!n) return; const x = per[n] || (per[n] = { played: 0, won: 0, sum: 0, darts: 0 }); x.played++; if (m.winner === n) x.won++; });
+    });
+    archive.forEach(function (a) {
+      if (!a.tmatch || !ids[a.tmatch] || !a.players) return;
+      a.players.forEach(function (p) {
+        const x = per[p.name] || (per[p.name] = { played: 0, won: 0, sum: 0, darts: 0 });
+        x.sum += p.sum || 0; x.darts += p.darts || 0; x.c180 = (x.c180 || 0) + (p.c180 || 0);
+        if ((p.hf || 0) > (x.hf || 0)) x.hf = p.hf;
+        if (p.bl && (!x.bl || p.bl < x.bl)) x.bl = p.bl;
+      });
+    });
+    Object.keys(per).forEach(function (n) {
+      const x = per[n];
+      x.avg = x.darts >= 9 ? Math.round(x.sum / x.darts * 300) / 100 : 0;
+      if (x.avg && (!best.avg || x.avg > best.avg.v)) best.avg = { v: x.avg, by: n };
+      if (x.hf && (!best.hf || x.hf > best.hf.v)) best.hf = { v: x.hf, by: n };
+      if (x.c180 && (!best.c180 || x.c180 > best.c180.v)) best.c180 = { v: x.c180, by: n };
+      if (x.bl && (!best.bl || x.bl < best.bl.v)) best.bl = { v: x.bl, by: n };
+      delete x.sum; delete x.darts;
+    });
+    return { best: best, per: per };
   }
 
   function changed() {
