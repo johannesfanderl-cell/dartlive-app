@@ -58,7 +58,7 @@ input { font-family: inherit; }
 .pl .rm { font-size: 4.6rem; font-weight: bold; line-height: 1; }
 .pl .st { font-size: .9rem; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pl .tw { font-size: .85rem; font-weight: bold; color: #0b2d6b; }
-.disp { display: flex; align-items: center; justify-content: space-between; background: #dfe6f0; color: #071d47; border-radius: .5rem; padding: .2rem .8rem; margin-bottom: .45rem; min-height: 3.6rem; }
+.disp { display: flex; align-items: center; justify-content: space-between; background: #dfe6f0; color: #071d47; border-radius: .5rem; padding: .2rem .8rem; margin-bottom: .45rem; height: 3.6rem; overflow: hidden; flex: 0 0 auto; }
 .disp .who { font-size: 1rem; font-weight: bold; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60%; }
 .disp .val { font-size: 2.6rem; font-weight: bold; }
 .disp .val.ph { font-size: 1.1rem; color: #6a7fa3; font-weight: normal; font-style: italic; }
@@ -69,7 +69,7 @@ input { font-family: inherit; }
 .keys button.ok { background: #dfe6f0; color: #071d47; border-color: #dfe6f0; font-size: 1.8rem; }
 .quick button.sel { background: #dfe6f0; color: #071d47; border-color: #dfe6f0; }
 .acts button.rest { background: #c9a227; color: #071d47; border-color: #c9a227; font-weight: bold; }
-.val small.rhint { display: block; font-size: .8rem; font-weight: normal; color: #44608f; letter-spacing: 0; }
+.disp .who small.rhint { display: block; font-size: .8rem; font-weight: normal; color: #44608f; letter-spacing: 0; text-transform: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .keys button:active, .quick button:active, .acts button:active { background: #3f6fbf; }
 .acts { display: flex; margin-top: .25rem; }
 .acts button { flex: 1 1 0; margin-right: .3rem; padding: 1rem 0; font-size: 1.4rem; font-weight: bold; background: #0b2d6b; border: .1rem solid #3f6fbf; border-radius: .4rem; }
@@ -509,8 +509,9 @@ input { font-family: inherit; }
     h += '<div class="info">' + (board.tlabel ? esc(board.tlabel) + ' · ' : '') + 'Leg ' + board.leg + ' · First to ' + board.legsToWin + ' · ' + board.start + (board.doubleOut ? ' Double Out' : ' Single Out') + '</div>';
     for (var pi = 0; pi < board.players.length; pi++) h += plHTML(pi);
     h += '</div><div class="pad">';
-    h += '<div class="disp"><span class="who">' + esc(p.name) + '</span>' +
-      (typed ? '<span class="val">' + esc(typed) + '<small class="rhint">OK = geworfen · Rest-Score = ' + (+typed <= p.rem ? (p.rem - typed) + ' geworfen' : 'zu hoch') + '</small></span>' : '<span class="val ph' + (msg ? ' err' : '') + '">' + esc(msg || 'Punkte eintippen') + '</span>') + '</div>';
+    // Hinweis steht links unter dem Namen – so bleibt das Feld gleich hoch und die Tasten springen beim Tippen nicht
+    h += '<div class="disp"><span class="who">' + esc(p.name) + (typed ? '<small class="rhint">OK = geworfen · Rest-Score = ' + (+typed <= p.rem ? (p.rem - typed) + ' geworfen' : 'zu hoch') + '</small>' : '') + '</span>' +
+      (typed ? '<span class="val">' + esc(typed) + '</span>' : '<span class="val ph' + (msg ? ' err' : '') + '">' + esc(msg || 'Punkte eintippen') + '</span>') + '</div>';
     h += '<div class="quick">';
     for (var i = 0; i < QUICK.length; i++) h += '<button data-q="' + QUICK[i] + '"' + (typed === String(QUICK[i]) ? ' class="sel"' : '') + '>' + QUICK[i] + '</button>';
     h += '</div><div class="keys">';

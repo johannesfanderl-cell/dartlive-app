@@ -77,12 +77,12 @@ h3 { font-size: 1rem; color: #b7d3ff; text-transform: uppercase; letter-spacing:
 .prow .pn b { display: block; font-size: 1.15rem; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .prow .pn small { display: block; font-size: .85rem; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .prow .pv { font-size: 2.4rem; font-weight: bold; margin-left: .5rem; }
-.tgt { display: flex; align-items: center; justify-content: space-between; background: #dfe6f0; color: #071d47; border-radius: .5rem; padding: .3rem .8rem; margin-bottom: .4rem; }
+.tgt { display: flex; align-items: center; justify-content: space-between; background: #dfe6f0; color: #071d47; border-radius: .5rem; padding: .3rem .8rem; margin-bottom: .4rem; height: 3.6rem; overflow: hidden; flex: 0 0 auto; }
+.tgt .who small.rh { display: block; font-size: .75rem; font-weight: normal; color: #44608f; text-transform: none; white-space: nowrap; }
 .tgt .who { font-size: 1.05rem; font-weight: bold; text-transform: uppercase; }
 .tgt .what { font-size: 2.3rem; font-weight: bold; }
 .tgt .what.ph { font-size: 1.35rem; color: #6a7fa3; font-style: italic; text-align: right; line-height: 1.15; }
 .tgt .what.ph small { display: block; font-size: .8rem; font-style: normal; }
-.tgt .what small.rh { display: block; font-size: .75rem; font-weight: normal; color: #44608f; }
 .slots { display: flex; margin-bottom: .4rem; }
 .slots span { flex: 1 1 0; margin-right: .3rem; text-align: center; padding: .35rem 0; border-radius: .35rem; background: #0b2d6b; border: .1rem solid #3f6fbf; font-size: 1.15rem; font-weight: bold; min-height: 2.2rem; }
 .slots span:last-child { margin-right: 0; }
@@ -1286,8 +1286,9 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     h += '</div><div class="pad">';
     var kind = inputKind();
     var rr = restOf();
-    if (kind === 'score' && typed) h += '<div class="tgt"><span class="who">' + esc(G.players[G.cur].name) + '</span><span class="what">' + esc(typed) +
-      (rr != null ? '<small class="rh">OK = geworfen · Rest-Score = ' + (+typed <= rr ? (rr - typed) + ' geworfen' : 'zu hoch') + '</small>' : '') + '</span></div>';
+    // Hinweis links unter dem Namen, Feld bleibt gleich hoch – die Tasten springen beim Tippen nicht
+    if (kind === 'score' && typed) h += '<div class="tgt"><span class="who">' + esc(G.players[G.cur].name) +
+      (rr != null ? '<small class="rh">OK = geworfen · Rest-Score = ' + (+typed <= rr ? (rr - typed) + ' geworfen' : 'zu hoch') + '</small>' : '') + '</span><span class="what">' + esc(typed) + '</span></div>';
     else if (kind === 'score') h += '<div class="tgt"><span class="who">' + esc(G.players[G.cur].name) + '</span><span class="what ph">' + esc(rr != null && G.game !== 'gotcha' ? 'Rest ' + rr : targetText()) + '<small>Punkte eintippen</small></span></div>';
     else h += '<div class="tgt"><span class="who">' + esc(G.players[G.cur].name) + '</span><span class="what">' + esc(targetText()) + '</span></div>';
     if (kind !== 'score' && kind !== 'count') {
