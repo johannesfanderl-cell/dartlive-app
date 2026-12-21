@@ -46,6 +46,8 @@ h3 { font-size: 1rem; color: #b7d3ff; text-transform: uppercase; letter-spacing:
 .opt .seg { flex: 1 1 auto; }
 .plist { display: flex; flex-wrap: wrap; margin-bottom: .3rem; }
 .plist .pc { display: flex; align-items: center; margin: 0 .4rem .4rem 0; padding: .4rem .5rem .4rem .8rem; border-radius: 1.2rem; background: #fff; color: #071d47; font-weight: bold; font-size: 1.05rem; }
+.plist .pc b.no { display: inline-block; min-width: 1.5rem; margin-right: .35rem; color: #c9a227; }
+.plist .pc button.up { background: #c9a227; color: #071d47; }
 .plist .pc button { margin-left: .4rem; width: 1.8rem; height: 1.8rem; border-radius: 1rem; background: #0b2d6b; color: #fff; font-size: 1rem; }
 .plist .pc input { width: 3.2rem; margin-left: .5rem; font-size: 1.05rem; padding: .15rem .3rem; border: .12rem solid #3f6fbf; border-radius: .3rem; text-align: center; -webkit-user-select: text; user-select: text; }
 .addrow { display: flex; margin-bottom: .4rem; }
@@ -1260,18 +1262,21 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     h += '<h3>Spieler (' + setup.players.length + '/' + MAXP + ')</h3><div class="plist">';
     for (var i = 0; i < setup.players.length; i++) {
       var nm = setup.players[i];
-      h += '<span class="pc">' + esc(nm) + (setup.game === 'killer' ? '<input data-num="' + esc(nm) + '" inputmode="numeric" maxlength="2" placeholder="Zahl" value="' + esc(setup.nums[nm] || '') + '">' : '') +
+      // Nummer = Wurfreihenfolge; mit ◀ rückt ein Spieler einen Platz nach vorne
+      h += '<span class="pc">' + (setup.players.length > 1 && setup.game !== 'killer' ? '<b class="no">' + (i + 1) + '.</b>' : '') + esc(nm) + (setup.game === 'killer' ? '<input data-num="' + esc(nm) + '" inputmode="numeric" maxlength="2" placeholder="Zahl" value="' + esc(setup.nums[nm] || '') + '">' : '') +
         (setup.game === 'flow' ? '<button data-fm="' + esc(nm) + '" style="width:auto;padding:0 .5rem;font-size:.85rem;background:#c9a227;color:#071d47;border-radius:.3rem;margin-left:.3rem">' + esc((setup.fmode || {})[nm] || '3 pro Zahl') + '</button>' : '') +
+        (i > 0 && setup.game !== 'killer' ? '<button class="up" data-up="' + i + '" title="nach vorne">◀</button>' : '') +
         '<button data-rm="' + i + '">✕</button></span>';
     }
     h += '</div>';
+    if (setup.players.length > 1 && setup.game !== 'killer') h += '<p class="note" style="margin-top:0">Die Nummer ist die Wurfreihenfolge – mit ◀ rückt ein Spieler einen Platz nach vorne. <button data-a="shuffle" style="width:auto;padding:.25rem .7rem;border-radius:.3rem;background:#10377f;border:.1rem solid #3f6fbf;color:#fff;font-size:.9rem;margin-left:.3rem">Zufällige Reihenfolge</button></p>';
     if (setup.players.length < MAXP) {
       h += '<div class="addrow"><input id="newp" maxlength="24" placeholder="Name eingeben" autocomplete="off"><button data-a="add">+</button></div>';
       var ch = '';
       for (var j = 0; j < names.length && j < 60; j++) if (setup.players.indexOf(names[j]) < 0) ch += '<button data-pick="' + esc(names[j]) + '">' + esc(names[j]) + '</button>';
       if (ch) h += '<div class="chips">' + ch + '</div>';
     }
-    if (setup.game === 'killer') h += '<p class="note">Jeder wirft seine Zahl mit der schwachen Hand und trägt sie neben dem Namen ein (1–20, jede Zahl nur einmal).</p>';
+    if (setup.game === 'killer') h += '<p class="note">Jeder wirft seine Zahl mit der schwachen Hand und trägt sie neben dem Namen ein (1–20, jede Zahl nur einmal). <b>Wer die höchste Zahl hat, beginnt</b> – danach geht es absteigend weiter.</p>';
     h += '<div class="hint">' + esc(msg) + '</div>';
     h += '<button class="big" data-a="start">Training starten</button>';
     h += '<div class="row2"><button class="big sec" data-a="best">Bestenliste</button>' + '<button class="big sec" data-a="match">' + (window.DART_PWA ? 'X01-Spiel' : 'Zum Spielmodus') + '</button>' + '</div></div>';
@@ -1468,7 +1473,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
 
   /* ---------- Bedienung ---------- */
   function attr(t, n) { return t.getAttribute ? t.getAttribute(n) : null; }
-  var KEYS = ['data-dlg', 'data-a', 'data-plan', 'data-prof', 'data-game', 'data-fm', 'data-dn', 'data-dm', 'data-opt', 'data-rm', 'data-pick', 'data-m', 'data-h', 'data-c', 'data-k', 'data-q', 'data-cn', 'data-kt', 'data-tab', 'data-del', 'data-tsel'];
+  var KEYS = ['data-dlg', 'data-up', 'data-a', 'data-plan', 'data-prof', 'data-game', 'data-fm', 'data-dn', 'data-dm', 'data-opt', 'data-rm', 'data-pick', 'data-m', 'data-h', 'data-c', 'data-k', 'data-q', 'data-cn', 'data-kt', 'data-tab', 'data-del', 'data-tsel'];
   function findT(t) {
     while (t && t !== document.body) {
       for (var i = 0; i < KEYS.length; i++) if (attr(t, KEYS[i]) !== null) return t;
@@ -1506,6 +1511,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     if ((a = attr(t, 'data-fm')) !== null) { readInputs(); setup.fmode = setup.fmode || {}; setup.fmode[a] = (setup.fmode[a] || '3 pro Zahl') === '3 pro Zahl' ? 'Straight' : '3 pro Zahl'; render(); return; }
     if ((a = attr(t, 'data-tsel')) !== null) { readInputs(); var tn = +a, ti = setup.tset.indexOf(tn); if (ti >= 0) setup.tset.splice(ti, 1); else setup.tset.push(tn); render(); return; }
     if ((a = attr(t, 'data-rm')) !== null) { readInputs(); setup.players.splice(+a, 1); render(); return; }
+    if ((a = attr(t, 'data-up')) !== null) { readInputs(); a = +a; if (a > 0) { var sw = setup.players[a - 1]; setup.players[a - 1] = setup.players[a]; setup.players[a] = sw; } render(); return; }
     if ((a = attr(t, 'data-pick')) !== null) { readInputs(); addPlayer(a); render(); return; }
     if ((a = attr(t, 'data-tab')) !== null) { bestTab = a; render(); return; }
     if ((a = attr(t, 'data-del')) !== null) {
@@ -1518,6 +1524,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     }
 
     a = attr(t, 'data-a');
+    if (a === 'shuffle') { readInputs(); for (var si = setup.players.length - 1; si > 0; si--) { var sj = Math.floor(Math.random() * (si + 1)), st = setup.players[si]; setup.players[si] = setup.players[sj]; setup.players[sj] = st; } render(); return; }
     if (a === 'add') { readInputs(); var el = $('newp'); if (el && el.value.replace(/\s/g, '')) { addPlayer(el.value.replace(/^\s+|\s+$/g, '')); } render(); }
     else if (a === 'start') startTraining();
     else if (a === 'chal') startChallenge();
@@ -1732,6 +1739,8 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
         if (used[z]) { msg = 'Die ' + z + ' ist doppelt – ' + nm + ' wirft neu'; render(); return; }
         used[z] = 1; setup.nums[nm] = z;
       }
+      // Höchste Zahl beginnt, dann absteigend
+      setup.players.sort(function (x, y) { return setup.nums[y] - setup.nums[x]; });
     }
     var cfg = clone(setup);
     G = newGame(cfg); undo = []; screen = 'play'; msg = ''; banner('Game on!');
