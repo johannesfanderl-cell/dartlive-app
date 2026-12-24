@@ -1278,7 +1278,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     }
     if (setup.game === 'killer') h += '<p class="note">Jeder wirft seine Zahl mit der schwachen Hand und trägt sie neben dem Namen ein (1–20, jede Zahl nur einmal). <b>Wer die höchste Zahl hat, beginnt</b> – danach geht es absteigend weiter.</p>';
     h += '<div class="hint">' + esc(msg) + '</div>';
-    h += '<button class="big" data-a="start">Training starten</button>';
+    h += chalPending ? '<button class="big" data-a="start" style="background:#c9a227;border-color:#c9a227;color:#071d47">🏆 Challenge starten</button>' : '<button class="big" data-a="start">Training starten</button>';
     h += '<div class="row2"><button class="big sec" data-a="best">Bestenliste</button>' + '<button class="big sec" data-a="match">' + (window.DART_PWA ? 'X01-Spiel' : 'Zum Spielmodus') + '</button>' + '</div></div>';
     return h;
   }
@@ -1506,7 +1506,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
 
     if ((a = attr(t, 'data-plan')) !== null) { startPlan(a); return; }
     if ((a = attr(t, 'data-prof')) !== null) { location.href = '/profil?name=' + encodeURIComponent(a); return; }
-    if ((a = attr(t, 'data-game')) !== null) { readInputs(); setup.game = a; msg = ''; render(); return; }
+    if ((a = attr(t, 'data-game')) !== null) { readInputs(); setup.game = a; msg = ''; chalPending = null; render(); return; }
     if ((a = attr(t, 'data-opt')) !== null) { readInputs(); var v = attr(t, 'data-val'); v = /^\d+$/.test(v) ? +v : v; if (a === 'cd') setup.cdm[setup.game] = v; else setup[a] = v; render(); return; }
     if ((a = attr(t, 'data-fm')) !== null) { readInputs(); setup.fmode = setup.fmode || {}; setup.fmode[a] = (setup.fmode[a] || '3 pro Zahl') === '3 pro Zahl' ? 'Straight' : '3 pro Zahl'; render(); return; }
     if ((a = attr(t, 'data-tsel')) !== null) { readInputs(); var tn = +a, ti = setup.tset.indexOf(tn); if (ti >= 0) setup.tset.splice(ti, 1); else setup.tset.push(tn); render(); return; }
@@ -1578,11 +1578,18 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
       '<span>' + (lead ? 'Führt: ' + esc(lead.name) + ' · ' + esc(DartMeta.fmt(c.game, lead.best)) + ' (' + t.list.length + ' Teilnehmer)' : 'Noch kein Ergebnis – sei der Erste!') + '</span></div>' +
       '<button data-a="chal">Challenge spielen</button></div>';
   }
+  var chalPending = null;
   function startChallenge() {
     var c = curChallenge(); if (!c) return;
     readInputs();
     var el = $('newp'); if (el && el.value.replace(/\s/g, '')) addPlayer(el.value.replace(/^\s+|\s+$/g, ''));
-    if (!setup.players.length) { msg = 'Bitte unten erst die Spieler eintragen, dann „Challenge spielen“'; render(); var s = document.querySelector('.scroll'); if (s) s.scrollTop = 99999; return; }
+    if (!setup.players.length) {
+      // Challenge vormerken: Spiel unten auswählen, „Challenge starten“ startet dann die Challenge
+      var pre = stepCfg(c.game, c.cfg); for (var k in pre) setup[k] = pre[k];
+      chalPending = c.week.key;
+      msg = 'Bitte unten die Spieler eintragen, dann „Challenge starten“ tippen'; render(); var s = document.querySelector('.scroll'); if (s) s.scrollTop = 99999; return;
+    }
+    chalPending = null;
     var cfg = stepCfg(c.game, c.cfg); cfg.ch = c.week.key;
     G = newGame(cfg); undo = []; screen = 'play'; msg = ''; banner('Wochen-Challenge: Game on!');
     save(); render();
@@ -1722,6 +1729,10 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     readInputs();
     var el = $('newp'); if (el && el.value.replace(/\s/g, '')) addPlayer(el.value.replace(/^\s+|\s+$/g, ''));
     if (!setup.players.length) { msg = 'Bitte mindestens einen Spieler hinzufügen'; render(); return; }
+    // Vorgemerkte Wochen-Challenge (Spiel wurde seitdem nicht gewechselt)
+    var cc = window.DartMeta && chalPending ? curChallenge() : null;
+    if (cc && cc.week.key === chalPending && setup.game === cc.game) { startChallenge(); return; }
+    chalPending = null;
     if (setup.game === 'twodart') {
       if (!(setup.cs >= 41 && setup.cs <= 110)) { msg = 'Startzahl zwischen 41 und 110 eingeben'; render(); return; }
       var cs0 = setup.cs; while (TWO.indexOf(setup.cs) < 0) setup.cs++;
