@@ -1213,13 +1213,24 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
   }
 
   /* ---------- Darstellung ---------- */
+  var lastView = '';
   function render() {
     var m = $('main');
     if (!loaded) { m.innerHTML = '<div class="scroll"><p>Lade …</p></div>'; return; }
-    if (screen === 'play' && G && !G.finished) m.innerHTML = playHTML();
-    else if (screen === 'done' && G) m.innerHTML = doneHTML();
-    else if (screen === 'best') m.innerHTML = bestHTML();
+    var kind = (screen === 'play' && G && !G.finished) ? 'play' : (screen === 'done' && G) ? 'done' : (screen === 'best' ? 'best' : 'menu');
+    // Bleibt die Ansicht gleich (z. B. Spieler antippen im Menü), Scrollposition und Eingabefeld behalten
+    var old = m.querySelector('.scroll'), keep = kind === lastView, st = old ? old.scrollTop : 0, wy = window.pageYOffset || 0;
+    var ae = document.activeElement, fid = keep && ae && ae.id ? ae.id : '';
+    if (kind === 'play') m.innerHTML = playHTML();
+    else if (kind === 'done') m.innerHTML = doneHTML();
+    else if (kind === 'best') m.innerHTML = bestHTML();
     else m.innerHTML = menuHTML();
+    if (keep) {
+      var nw = m.querySelector('.scroll'); if (nw) nw.scrollTop = st;
+      if (wy) window.scrollTo(0, wy);
+      if (fid === 'newp' && $('newp')) { try { $('newp').focus(); } catch (e) {} }
+    }
+    lastView = kind;
   }
 
   function menuHTML() {
