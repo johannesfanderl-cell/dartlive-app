@@ -140,6 +140,11 @@ table.res { width: 100%; border-collapse: collapse; margin-bottom: .5rem; }
 table.res td, table.res th { padding: .45rem .5rem; border-bottom: .08rem solid #3f6fbf; text-align: left; font-size: 1.05rem; }
 table.res th { color: #b7d3ff; font-weight: normal; font-size: .9rem; text-transform: uppercase; }
 table.res td.n { text-align: right; font-weight: bold; font-size: 1.25rem; }
+.mesel { display: flex; align-items: center; gap: .6rem; margin: .2rem 0 .7rem; } .mesel label { color: #b7d3ff; }
+.mesel select { flex: 1 1 auto; font-size: 1.1rem; padding: .5rem; border-radius: .4rem; border: .12rem solid #3f6fbf; background: #fff; color: #071d47; }
+.mebox { display: flex; gap: .6rem; margin-bottom: .4rem; } .mebox > div { flex: 1 1 0; background: #0b2d6b; border: .1rem solid #3f6fbf; border-top: .25rem solid #c9a227; border-radius: .5rem; text-align: center; padding: .5rem .3rem; }
+.mebox small { display: block; color: #b7d3ff; font-size: .85rem; text-transform: uppercase; letter-spacing: .05rem; } .mebox b { display: block; font-size: 2rem; color: #ffd34d; } .mebox span { font-size: .85rem; color: #b7d3ff; }
+table.mel tr[data-pg] { cursor: pointer; } table.mel tr[data-pg]:active td { background: #1a4a9e; }
 table.res tr.first td { color: #fff; font-weight: bold; }
 table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; background: #3a1f4f; font-size: .9rem; }
 .tabs { display: flex; flex-wrap: wrap; margin-bottom: .5rem; }
@@ -263,7 +268,8 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
   var undo = [];
   var typed = '';
   var msg = '';
-  var bestTab = null;
+  var bestTab = null, bestMe = '', bestMeGame = '', matchArc = null;
+  try { bestMe = localStorage.getItem('best-me') || ''; } catch (e) {}
   var loaded = false, dirty = false, saving = false;
   var savedIds = [];   // zuletzt gespeicherte Ergebnisse (für Rückgängig nach Spielende)
 
@@ -332,6 +338,8 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
       render();
     });
   }
+  // Gespielte Spiele am Tablet (für den 3-Dart-Average im Spielerfilter)
+  function loadMatches() { xhr('GET', '/api/matches', null, function (err, d) { if (!err && d) { matchArc = d.matches || []; if (screen === 'best') render(); } }); }
   function loadResults(cb) {
     xhr('GET', '/api/results', null, function (err, d) { if (!err && d) results = d.results || []; loadPlans(cb); });
   }
@@ -1444,9 +1452,70 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
   }
   function keyName(key) { var p = key.split('|'); return GAMES[p[0]].name + (p[1] ? ' · ' + p[1] : ''); }
 
+  // Auswahl „Mein Name“: alle Spieler mit Trainingsergebnissen oder Spielen
+  function meSelect() {
+    var seen = {}, list = [], i, j;
+    function add(n) { if (!n) return; var k = n.toLowerCase(); if (!seen[k]) { seen[k] = 1; list.push(n); } }
+    for (i = 0; i < results.length; i++) add(results[i].name);
+    if (matchArc) for (i = 0; i < matchArc.length; i++) for (j = 0; j < (matchArc[i].players || []).length; j++) if (!matchArc[i].doubles) add(matchArc[i].players[j].name);
+    list.sort(function (a, b) { return a.localeCompare(b, 'de'); });
+    var h = '<div class="mesel"><label>Spieler</label><select id="bestme"><option value="">Alle Spieler – Bestenliste</option>';
+    for (i = 0; i < list.length; i++) h += '<option' + (list[i].toLowerCase() === bestMe.toLowerCase() ? ' selected' : '') + '>' + esc(list[i]) + '</option>';
+    return h + '</select></div>';
+  }
+  function f1(v) { return (Math.round(v * 10) / 10).toFixed(1).replace('.', ','); }
+  function ddmm(d) { d = new Date(d); return d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear(); }
+  var MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  // Persönliche Ansicht: Average der Spiele, Liste der eigenen Trainingsspiele, Ergebnisse je Spiel
+  function meHTML() {
+    var me = bestMe.toLowerCase(), now = new Date(), mk = now.getFullYear() * 12 + now.getMonth(), i, k;
+    function inMonth(d) { d = new Date(d); return d.getFullYear() * 12 + d.getMonth() === mk; }
+    var h = '';
+    // 3-Dart-Average aus den Spielen am Tablet (X01, auch Turnier- und Ligaspiele)
+    var aT = { s: 0, d: 0, n: 0 }, aM = { s: 0, d: 0, n: 0 };
+    if (matchArc) for (i = 0; i < matchArc.length; i++) {
+      var mt = matchArc[i]; if (mt.doubles || !mt.players) continue;
+      for (k = 0; k < mt.players.length; k++) {
+        var pl = mt.players[k]; if (!pl.name || pl.name.toLowerCase() !== me || !(pl.darts > 0)) continue;
+        aT.s += pl.sum || 0; aT.d += pl.darts; aT.n++;
+        if (inMonth(mt.date)) { aM.s += pl.sum || 0; aM.d += pl.darts; aM.n++; }
+      }
+    }
+    var mine = results.filter(function (r) { return r.name && r.name.toLowerCase() === me && GAMES[r.game]; });
+    var tM = mine.filter(function (r) { return inMonth(r.date); }).length;
+    h += '<div class="mebox"><div><small>&Oslash; ' + MONTHS[now.getMonth()] + '</small><b>' + (aM.d ? f1(aM.s / aM.d * 3) : '–') + '</b><span>' + aM.n + ' Spiel' + (aM.n === 1 ? '' : 'e') + '</span></div>' +
+      '<div><small>&Oslash; Total</small><b>' + (aT.d ? f1(aT.s / aT.d * 3) : '–') + '</b><span>' + aT.n + ' Spiel' + (aT.n === 1 ? '' : 'e') + '</span></div>' +
+      '<div><small>Trainings ' + MONTHS[now.getMonth()] + '</small><b>' + tM + '</b><span>gesamt ' + mine.length + '</span></div></div>' +
+      '<p class="note" style="margin-top:0">&Oslash; = 3-Dart-Average aus den Spielen am Tablet (auch Turnier- und Ligaspiele).' + (matchArc ? '' : ' Lade Spiele …') + '</p>';
+    // Gruppieren nach Spiel
+    var g = {}, order = [];
+    for (i = 0; i < mine.length; i++) { var key = mine[i].game + '|' + (mine[i].variant || ''); if (!g[key]) { g[key] = []; order.push(key); } g[key].push(mine[i]); }
+    function lastD(L) { var d = ''; for (var x = 0; x < L.length; x++) if (L[x].date > d) d = L[x].date; return d; }
+    order.sort(function (a, b) { return lastD(g[b]) < lastD(g[a]) ? -1 : 1; });
+    if (bestMeGame && g[bestMeGame]) {
+      var gm = bestMeGame.split('|')[0], mode = GAMES[gm].best, L = g[bestMeGame].slice().sort(function (x, y) { return x.date < y.date ? 1 : -1; }), best = null;
+      for (i = 0; i < L.length; i++) if (!best || (mode === 'min' ? L[i].score < best.score : L[i].score > best.score)) best = L[i];
+      h += '<button class="big sec" data-a="meback" style="margin:.2rem 0 .5rem">← Alle meine Spiele</button><h3>' + esc(keyName(bestMeGame)) + ' · ' + L.length + '× gespielt</h3><table class="res"><tr><th>Datum</th><th>Details</th><th style="text-align:right">Ergebnis</th></tr>';
+      for (i = 0; i < L.length; i++) h += '<tr' + (L[i] === best ? ' class="first"' : '') + '><td>' + ddmm(L[i].date) + '</td><td>' + esc(L[i].detail) + (L[i] === best ? ' <b style="color:#ffd34d">· Bestwert</b>' : '') + '</td><td class="n">' + esc(DartMeta.fmt(gm, L[i].score)) + '</td></tr>';
+      return h + '</table>';
+    }
+    h += '<h3>Meine Trainingsspiele</h3>';
+    if (!order.length) return h + '<p class="note">Noch keine Trainingsergebnisse.</p>';
+    h += '<table class="res mel"><tr><th>Spiel</th><th style="text-align:center">Anzahl</th><th style="text-align:right">Bestwert</th><th style="text-align:right">&Oslash; Monat</th><th style="text-align:right">&Oslash; Total</th></tr>';
+    for (k = 0; k < order.length; k++) {
+      var key2 = order[k], gg = key2.split('|')[0], md = GAMES[gg].best, LL = g[key2], bs = null, sum = 0, sm = 0, nm = 0;
+      for (i = 0; i < LL.length; i++) { var sc2 = LL[i].score; sum += sc2; if (inMonth(LL[i].date)) { sm += sc2; nm++; } if (bs === null || (md === 'min' ? sc2 < bs : sc2 > bs)) bs = sc2; }
+      var isSum = md === 'sum';
+      h += '<tr data-pg="' + esc(key2) + '"><td><b>' + esc(keyName(key2)) + '</b></td><td style="text-align:center">' + LL.length + '</td>' +
+        (isSum ? '<td class="n" colspan="3">' + sum + ' Sieg' + (sum === 1 ? '' : 'e') + '</td>' :
+          '<td class="n">' + esc(DartMeta.fmt(gg, bs)) + '</td><td class="n">' + (nm ? esc(DartMeta.fmt(gg, Math.round(sm / nm * 10) / 10)) : '–') + '</td><td class="n">' + esc(DartMeta.fmt(gg, Math.round(sum / LL.length * 10) / 10)) + '</td>') + '</tr>';
+    }
+    return h + '</table><p class="note">Spiel antippen, um alle Ergebnisse zu sehen.</p>';
+  }
   function bestHTML() {
     var gr = groups();
-    var h = '<div class="scroll"><h2>Bestenliste</h2>';
+    var h = '<div class="scroll"><h2>Bestenliste</h2>' + meSelect();
+    if (bestMe) return h + meHTML() + (window.DART_PWA ? '' : '<a class="big sec" href="/profil?name=' + encodeURIComponent(bestMe) + '" style="display:block;text-align:center;text-decoration:none;margin-bottom:.5rem">Zum Spielerprofil</a>') + '<button class="big sec" data-a="tomenu">Zurück</button></div>';
     if (!gr.order.length) return h + '<p class="note">Noch keine Ergebnisse.</p><button class="big sec" data-a="tomenu">Zurück</button></div>';
     if (!bestTab || !gr.g[bestTab]) bestTab = gr.order[0];
     h += '<div class="tabs">';
@@ -1483,7 +1552,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
 
   /* ---------- Bedienung ---------- */
   function attr(t, n) { return t.getAttribute ? t.getAttribute(n) : null; }
-  var KEYS = ['data-dlg', 'data-up', 'data-a', 'data-plan', 'data-prof', 'data-game', 'data-fm', 'data-dn', 'data-dm', 'data-opt', 'data-rm', 'data-pick', 'data-m', 'data-h', 'data-c', 'data-k', 'data-q', 'data-cn', 'data-kt', 'data-tab', 'data-del', 'data-tsel'];
+  var KEYS = ['data-dlg', 'data-pg', 'data-up', 'data-a', 'data-plan', 'data-prof', 'data-game', 'data-fm', 'data-dn', 'data-dm', 'data-opt', 'data-rm', 'data-pick', 'data-m', 'data-h', 'data-c', 'data-k', 'data-q', 'data-cn', 'data-kt', 'data-tab', 'data-del', 'data-tsel'];
   function findT(t) {
     while (t && t !== document.body) {
       for (var i = 0; i < KEYS.length; i++) if (attr(t, KEYS[i]) !== null) return t;
@@ -1524,6 +1593,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     if ((a = attr(t, 'data-up')) !== null) { readInputs(); a = +a; if (a > 0) { var sw = setup.players[a - 1]; setup.players[a - 1] = setup.players[a]; setup.players[a] = sw; } render(); return; }
     if ((a = attr(t, 'data-pick')) !== null) { readInputs(); addPlayer(a); render(); return; }
     if ((a = attr(t, 'data-tab')) !== null) { bestTab = a; render(); return; }
+    if ((a = attr(t, 'data-pg')) !== null) { bestMeGame = a; render(); var sc = document.querySelector('.scroll'); if (sc) sc.scrollTop = 0; return; }
     if ((a = attr(t, 'data-del')) !== null) {
       var id = a;
       dialog('Ergebnis löschen?', 'Nur für Fehleingaben gedacht.', [
@@ -1541,7 +1611,8 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     else if (a === 'mauer') location.href = (window.DART_PWA ? 'mauer.html' : '/mauer') + '?s=' + N;
     else if (a === 'plannext') planNext();
     else if (a === 'planend') { screen = 'menu'; G = null; undo = []; save(); render(); }
-    else if (a === 'best') { screen = 'best'; render(); loadResults(render); }
+    else if (a === 'best') { screen = 'best'; render(); loadResults(render); loadMatches(); }
+    else if (a === 'meback') { bestMeGame = ''; render(); }
     else if (a === 'tomenu') { screen = 'menu'; G = null; undo = []; save(); render(); }
     else if (a === 'match') { G = null; xhr('PUT', '/api/board/' + N, { status: 'idle' }, function () { location.href = window.DART_PWA ? 'spiel.html' : '/' + N; }); }
     else if (a === 'again') { var cfg = G.cfg ? clone(G.cfg) : { game: G.game, players: G.players.map(function (p) { return p.name; }), atc: G.opts.mode, start: G.opts.start, rounds: G.opts.rounds, own: G.opts.own, nums: {} }; if (cfg.ch && window.DartMeta) cfg.ch = DartMeta.challenge().week.key; for (var i = 0; i < G.players.length; i++) if (G.game === 'killer') cfg.nums[G.players[i].name] = G.pd[i].num; G = newGame(cfg); undo = []; screen = 'play'; banner('Game on!'); save(); render(); }
@@ -1769,6 +1840,9 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
   }
 
   document.addEventListener('click', onTap, false);
+  document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'bestme') { bestMe = e.target.value; bestMeGame = ''; try { localStorage.setItem('best-me', bestMe); } catch (x) {} render(); }
+  }, false);
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && e.target && e.target.id === 'newp') { readInputs(); if (e.target.value.replace(/\s/g, '')) addPlayer(e.target.value.replace(/^\s+|\s+$/g, '')); render(); var n = $('newp'); if (n) n.focus(); return; }
     if (screen !== 'play' || !G || G.finished || inputKind() !== 'score' || $('dlg').style.display === 'block') return;
