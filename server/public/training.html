@@ -118,8 +118,14 @@ table.crb .mk.m3 { color: #ffd34d; border: 0.11em solid #ffd34d; border-radius: 
 table.mprt { border-collapse: collapse; margin: .3rem 0 .5rem; font-size: .9rem; color: #b7d3ff; }
 table.mprt td { padding: .1rem .8rem .1rem 0; border-bottom: .06rem solid #23498f; } table.mprt td:first-child { color: #fff; font-weight: bold; white-space: nowrap; }
 .cgrid { flex: 1 1 auto; display: flex; flex-direction: column; }
-.cgrid .cr { flex: 1 1 0; display: flex; margin-bottom: 1%; }
+.cgrid .cr { flex: 1 1 0; display: flex; align-items: stretch; padding: .5% .4%; border-bottom: .1rem solid #3f6fbf; }
+/* Zahl, Treffer-Zeichen und S/D/T-Tasten stehen auf einer durchgehenden Linie */
+.cgrid .cr:nth-child(odd) { background: #0b2a63; }
+.cgrid .cr:first-child { border-top: .1rem solid #3f6fbf; }
+.cgrid .cr.miss { border-bottom: 0; background: none; padding-top: 1.2%; }
 .cgrid .cr span { flex: 0 0 22%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: bold; text-align: center; line-height: 1.1; }
+.cgrid.ck .cr span { flex-direction: row; justify-content: space-between; padding: 0 .5rem 0 .4rem; font-size: 1.45rem; line-height: 1; }
+.cgrid.ck .cr span .mk { margin-left: .3rem; }
 .cgrid .cr button { flex: 1 1 0; margin-left: 1%; font-size: 1.3rem; font-weight: bold; background: #10377f; border: .1rem solid #3f6fbf; border-radius: .4rem; }
 .cgrid .cr button.x { opacity: .35; }
 .cgrid .cr button:active { background: #3f6fbf; }
@@ -1343,14 +1349,14 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
       for (var j = 0; j < k.length; j++) h += '<button class="w3' + (k[j] === 'ok' ? ' hi' : '') + '" data-k="' + k[j] + '">' + (k[j] === 'del' ? '⌫' : (k[j] === 'ok' ? 'OK' : k[j])) + '</button>';
       h += '</div>';
     } else if (kind === 'cricket') {
-      h = '<div class="cgrid">';
+      h = '<div class="cgrid ck">';
       for (var r = 0; r < CR.length; r++) {
         var t = CR[r], closed = p.marks[t] >= 3, dead = closed;
         for (var o = 0; o < G.pd.length; o++) if (G.pd[o].marks[t] < 3) dead = false;
         h += '<div class="cr"><span>' + tName(t) + crMk(p.marks[t]) + '</span>' +
-          '<button data-cn="' + t + '" data-cm="1"' + (dead ? ' class="x"' : '') + '>' + (t === 25 ? '25' : 'S') + '</button>' +
-          '<button data-cn="' + t + '" data-cm="2"' + (dead ? ' class="x"' : '') + '>' + (t === 25 ? '50' : 'D') + '</button>' +
-          (t === 25 ? '<button style="visibility:hidden"></button>' : '<button data-cn="' + t + '" data-cm="3"' + (dead ? ' class="x"' : '') + '>T</button>') + '</div>';
+          '<button data-cn="' + t + '" data-cm="1"' + (dead ? ' class="x"' : '') + '>' + (t === 25 ? '25' : 'S' + t) + '</button>' +
+          '<button data-cn="' + t + '" data-cm="2"' + (dead ? ' class="x"' : '') + '>' + (t === 25 ? '50' : 'D' + t) + '</button>' +
+          (t === 25 ? '<button style="visibility:hidden"></button>' : '<button data-cn="' + t + '" data-cm="3"' + (dead ? ' class="x"' : '') + '>T' + t + '</button>') + '</div>';
       }
       h += '<div class="cr miss"><button data-cn="0" data-cm="0">Daneben / andere Zahl</button></div></div>';
     } else if (kind === 'killer') {
