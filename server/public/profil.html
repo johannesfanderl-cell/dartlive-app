@@ -64,7 +64,7 @@ input.q { width: 100%; max-width: 360px; padding: 10px 12px; border-radius: 8px;
     got = 0;
     get('/api/matches', function (d) { if (d) matches = d.matches || []; if (++got === 2) render(); });
     get('/api/results', function (d) { if (d) results = d.results || []; if (++got === 2) render(); });
-    get('/api/state', function (d) { if (d && d.roster) { roster = d.roster; if (got >= 2) render(); } });
+    get('/api/state', function (d) { if (d && d.roster) { roster = d.roster; people = d.people || []; if (got >= 2) render(); } });
     get('/api/x/ehrentafel', function (d) { if (d && d.items) { honors = d.items; if (got >= 2) render(); } });
   }
   function wait() { get('/api/wait?v=' + version, function (d) { if (d) { if (d.v !== version) { version = d.v; load(); } setTimeout(wait, 100); } else setTimeout(wait, 3000); }); }
@@ -72,7 +72,9 @@ input.q { width: 100%; max-width: 360px; padding: 10px 12px; border-radius: 8px;
   function same(a, b) { return String(a).toLowerCase() === String(b).toLowerCase(); }
   function inTeam(m, p, name) { return m.doubles ? String(p.name).split(/\s*[\/&+]\s*/).some(function (x) { return same(x, name); }) : same(p.name, name); }
 
-  var roster = [], honors = [];
+  var roster = [], honors = [], people = [];
+  // Vor- und Nachname zum Spitznamen (aus der Spielerliste der Verwaltung)
+  function fullName(n) { for (var i = 0; i < people.length; i++) if (same(people[i].nick, n)) return ((people[i].first || '') + ' ' + (people[i].last || '')).replace(/^\s+|\s+$/g, ''); return ''; }
   // Titel aus der Vereinsmeister-Ehrentafel
   function honorsHTML() {
     var t = honors.filter(function (it) { return same(it.first, player) || same(it.second || '', player) || (it.third || []).some(function (x) { return same(x, player); }); });
@@ -133,7 +135,7 @@ input.q { width: 100%; max-width: 360px; padding: 10px 12px; border-radius: 8px;
   }
 
   function profileHTML() {
-    var h = '<button class="back" data-back="1">← Alle Spieler</button><h2>' + esc(player) + '</h2>' + honorsHTML();
+    var h = '<button class="back" data-back="1">← Alle Spieler</button><h2>' + esc(player) + (fullName(player) && fullName(player).toLowerCase() !== player.toLowerCase() ? ' <small style="font-weight:normal;color:#b7d3ff;font-size:.65em">' + esc(fullName(player)) + '</small>' : '') + '</h2>' + honorsHTML();
     var ys = {}; ys[new Date().getFullYear()] = 1;
     matches.forEach(function (m) { ys[new Date(m.date).getFullYear()] = 1; }); results.forEach(function (r) { ys[new Date(r.date).getFullYear()] = 1; });
     h += '<div class="bar"><div class="seg">';

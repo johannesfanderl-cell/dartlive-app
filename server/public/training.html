@@ -1468,7 +1468,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
   // Auswahl „Mein Name“: alle Spieler mit Trainingsergebnissen oder Spielen
   function meSelect() {
     var seen = {}, list = [], i, j;
-    function add(n) { if (!n) return; var k = n.toLowerCase(); if (!seen[k]) { seen[k] = 1; list.push(n); } }
+    function add(n) { if (!n || (window.DartMeta && DartMeta.isGuest && DartMeta.isGuest(n))) return; var k = n.toLowerCase(); if (!seen[k]) { seen[k] = 1; list.push(n); } }
     for (i = 0; i < results.length; i++) add(results[i].name);
     if (matchArc) for (i = 0; i < matchArc.length; i++) for (j = 0; j < (matchArc[i].players || []).length; j++) if (!matchArc[i].doubles) add(matchArc[i].players[j].name);
     list.sort(function (a, b) { return a.localeCompare(b, 'de'); });
@@ -1539,6 +1539,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     var per = {}, k;
     for (k = 0; k < list.length; k++) {
       var r = list[k], key = r.name.toLowerCase(), e = per[key];
+      if (window.DartMeta && DartMeta.isGuest && DartMeta.isGuest(r.name)) continue; // Gäste nicht in der Rangliste
       if (!e) e = per[key] = { name: r.name, best: r, n: 0, sum: 0 };
       e.n++; e.sum += r.score;
       if (mode === 'min' ? r.score < e.best.score : r.score > e.best.score) e.best = r;

@@ -69,6 +69,7 @@ svg text { fill: #b7d3ff; font-size: 11px; }
     ms.forEach(function (m) {
       for (var i = 0; i < 2; i++) {
         var p = m.players[i], o = m.players[1 - i], k = p.name.toLowerCase();
+        if (window.DartMeta && DartMeta.isGuest(p.name)) continue; // Gäste nicht in der Statistik
         var s = S[k] || (S[k] = { name: p.name, games: 0, wins: 0, lw: 0, ll: 0, sum: 0, darts: 0, c100: 0, c140: 0, c180: 0, hf: 0, bl: 0, list: [] });
         s.games++; if (m.winner === i) s.wins++;
         s.lw += p.legs; s.ll += o.legs; s.sum += p.sum; s.darts += p.darts || (p.visits * 3);

@@ -93,10 +93,12 @@
     return { game: c.game, label: c.label, cfg: c.cfg, week: wk };
   };
   // Bestes Ergebnis je Spieler in einer Challenge-Woche
+  // Gast 1 – Gast 4: wechselnde Personen, darum nicht in Ranglisten und Statistiken
+  M.isGuest = function (n) { return /^gast \d+$/i.test(String(n || '').replace(/^\s+|\s+$/g, '')); };
   M.challengeTable = function (results, key) {
     var per = {}, game = null, k, arr = [];
     for (k = 0; k < results.length; k++) {
-      var r = results[k]; if (r.ch !== key) continue;
+      var r = results[k]; if (r.ch !== key || M.isGuest(r.name)) continue;
       game = r.game;
       var id = r.name.toLowerCase(), e = per[id];
       if (!e) e = per[id] = { name: r.name, best: r.score, tries: 0 };
@@ -134,7 +136,7 @@
   M.attendance = function (matches, results, year) {
     var per = {}, k, i;
     function add(name, date) {
-      name = String(name || '').replace(/^\s+|\s+$/g, ''); if (!name) return;
+      name = String(name || '').replace(/^\s+|\s+$/g, ''); if (!name || M.isGuest(name)) return;
       var d = new Date(date); if (year && d.getFullYear() !== year) return;
       var id = name.toLowerCase(), e = per[id] || (per[id] = { name: name, days: {}, n: 0, last: null, months: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] });
       var dk = M.dayKey(d);

@@ -52,7 +52,10 @@ function build(data) {
       rows.push({ m: m, d: d, kind: kind, k: m.doubles ? null : key(p.name), name: p.name, opp: o.name, p: p, o: o, won: m.winner === i });
     });
   });
-  const single = rows.filter(function (r) { return r.k && r.p.darts > 0; });
+  const isGuest = function (n) { return /^gast \d+$/i.test(String(n || '').trim()); };
+  const single = rows.filter(function (r) { return r.k && r.p.darts > 0 && !isGuest(r.name); }); // Gäste zählen nicht zum Average
+  // Vor- und Nachname zum Spitznamen
+  const full = {}; ((data.live && data.live.people) || []).forEach(function (x) { if (x && x.nick) full[String(x.nick).toLowerCase()] = x; });
 
   // --- Aufsummieren nach Zeitraum ---
   function group(fn) {
@@ -80,19 +83,20 @@ function build(data) {
   const tot = {};
   single.forEach(function (r) { const e = tot[r.k] || (tot[r.k] = { n: 0, won: 0, sum: 0, darts: 0, f9s: 0, f9n: 0, c100: 0, c140: 0, c180: 0, hf: 0, bl: 0, legs: 0, first: r.d, last: r.d }); add(e, r); e.last = r.d; });
   const tcount = {};
-  results.forEach(function (r) { const k = key(r.name); if (k) tcount[k] = (tcount[k] || 0) + 1; });
+  results.forEach(function (r) { const k = key(r.name); if (k && !isGuest(r.name)) tcount[k] = (tcount[k] || 0) + 1; });
   const allK = Object.keys(disp).filter(function (k) { return tot[k] || tcount[k]; }).sort(function (a, b) {
     const x = tot[a] ? avg(tot[a].sum, tot[a].darts) : -1, y = tot[b] ? avg(tot[b].sum, tot[b].darts) : -1;
     return (y || 0) - (x || 0) || disp[a].localeCompare(disp[b], 'de');
   });
-  const ov = [H(['Spieler', 'Spiele', 'Siege', 'Sieg-%', 'Legs gewonnen', 'Darts', '3-Dart-Ø', 'First 9 Ø', '100+', '140+', '180', 'High Finish', 'Bestes Leg (Darts)', 'Trainingsspiele', 'Erstes Spiel', 'Letztes Spiel'])];
+  const ov = [H(['Spieler', 'Vorname', 'Nachname', 'Spiele', 'Siege', 'Sieg-%', 'Legs gewonnen', 'Darts', '3-Dart-Ø', 'First 9 Ø', '100+', '140+', '180', 'High Finish', 'Bestes Leg (Darts)', 'Trainingsspiele', 'Erstes Spiel', 'Letztes Spiel'])];
   allK.forEach(function (k) {
     const e = tot[k];
-    ov.push([{ v: disp[k], s: 'b' }, e ? e.n : 0, e ? e.won : 0, e && e.n ? { v: r1(e.won / e.n * 100), s: 'f1' } : null, e ? e.legs : 0, e ? e.darts : 0,
+    const pp = full[k] || {};
+    ov.push([{ v: disp[k], s: 'b' }, pp.first || null, pp.last || null, e ? e.n : 0, e ? e.won : 0, e && e.n ? { v: r1(e.won / e.n * 100), s: 'f1' } : null, e ? e.legs : 0, e ? e.darts : 0,
       e ? { v: avg(e.sum, e.darts), s: 'f1' } : null, e ? { v: f9(e), s: 'f1' } : null, e ? e.c100 : 0, e ? e.c140 : 0, e ? e.c180 : 0, e && e.hf ? e.hf : null, e && e.bl ? e.bl : null,
       tcount[k] || 0, e ? { v: dayStart(e.first), s: 'd' } : null, e ? { v: dayStart(e.last), s: 'd' } : null]);
   });
-  sheets.push({ name: 'Übersicht', cols: [22, 8, 8, 8, 14, 9, 10, 10, 7, 7, 7, 11, 17, 15, 14, 14], rows: ov });
+  sheets.push({ name: 'Übersicht', cols: [22, 14, 16, 8, 8, 8, 14, 9, 10, 10, 7, 7, 7, 11, 17, 15, 14, 14], rows: ov });
 
   // 2–4) Average pro Tag, Woche, Monat
   function perSheet(name, label, fn, extra) {
@@ -128,7 +132,7 @@ function build(data) {
   // 7) Training je Spieler und Spiel: Anzahl, Bestwert, Durchschnitt, Ø im laufenden Monat
   const tg = {}, now = new Date(), mk = now.getFullYear() * 12 + now.getMonth();
   results.forEach(function (r) {
-    const k = key(r.name); if (!k) return;
+    const k = key(r.name); if (!k || isGuest(r.name)) return;
     const id = k + '|' + r.game + '|' + (r.variant || ''), mode = gameMode(r.game), d = new Date(r.date);
     const e = tg[id] || (tg[id] = { k: k, game: r.game, variant: r.variant || '', mode: mode, n: 0, sum: 0, best: null, mn: 0, msum: 0, last: d });
     e.n++; e.sum += r.score; e.last = d;
@@ -159,7 +163,7 @@ function build(data) {
   sheets.push({ name: 'Info', freeze: false, cols: [24, 90], rows: [
     [{ v: 'Dart Live – Auswertung', s: 'b' }, 'TV Riedenburg · Dartabteilung'],
     ['Erstellt', { v: new Date(), s: 'd' }],
-    ['3-Dart-Ø', 'Punkte ÷ Darts × 3 – nur Spiele, die am Tablet gezählt wurden (freie Spiele, Turnier, Liga). Doppel zählen nicht zum Spieler-Average.'],
+    ['3-Dart-Ø', 'Punkte ÷ Darts × 3 – nur Spiele, die am Tablet gezählt wurden (freie Spiele, Turnier, Liga). Doppel und Gäste (Gast 1–4) zählen nicht zum Spieler-Average.'],
     ['First 9 Ø', 'Durchschnitt der ersten drei Aufnahmen je Leg (pro Aufnahme = 3 Darts).'],
     ['Woche', 'Kalenderwoche nach ISO (Montag bis Sonntag).'],
     ['Training', 'Alle gespeicherten Trainingsergebnisse. Die Einheit hängt vom Spiel ab (Punkte, Darts, Treffer …).'],

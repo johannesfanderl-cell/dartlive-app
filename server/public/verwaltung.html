@@ -35,17 +35,17 @@ table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-
   </div>
   <h3>Vereinsspieler</h3>
   <div class="card">
-    <p class="note">Diese Namen erscheinen an Tablets, im Training, bei Turnier, Liga, Vereinsliga und Strichliste zum Antippen – so gibt es keine Tippfehler und die Statistik bleibt sauber.
-      <b>Eine Zeile pro Spieler.</b> Du kannst die Liste aus nuLiga (Mannschaftsmeldung) einfach hineinkopieren: Nummern, Pass-Nr. und weitere Spalten werden entfernt, „Nachname, Vorname“ wird umgedreht.</p>
+    <p class="note">Hier legst du alle Spieler mit <b>Vorname, Nachname und Spitzname</b> an. An den Tablets, im Training, bei Turnier, Liga und Strichliste erscheint der <b>Spitzname</b> zum Antippen.
+      Ohne Spitzname wird der Vorname genommen. <b>Gast 1 – Gast 4</b> stehen immer automatisch zur Auswahl.</p>
     <div id="rcount" class="note"></div>
-    <textarea id="roster" rows="10" style="width:100%;font-size:16px;padding:10px;border-radius:8px;border:2px solid #3f6fbf;background:#0b2d6b;color:#fff" placeholder="Philipp Amann&#10;Nancy …"></textarea>
-    <p class="note" style="margin-top:8px">Namen anzeigen als:</p>
-    <div id="rfmt" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-      <button class="btn sec" data-fmt="full" style="width:auto;margin:0;padding:8px 12px">Vorname Nachname</button>
-      <button class="btn sec" data-fmt="short" style="width:auto;margin:0;padding:8px 12px">Vorname N.</button>
-      <button class="btn sec" data-fmt="first" style="width:auto;margin:0;padding:8px 12px">nur Vorname</button>
-    </div>
-    <p class="note">Tipp: So schreiben, wie bisher an den Tablets gespielt wurde (z. B. „Philipp“) – sonst zählt die Statistik alte und neue Spiele getrennt.</p>
+    <div id="plist"></div>
+    <button class="btn sec" id="padd">+ Spieler hinzufügen</button>
+    <details style="margin:10px 0"><summary class="note" style="cursor:pointer"><b>Viele Spieler auf einmal einfügen</b> (z. B. aus Excel kopieren)</summary>
+      <p class="note">Eine Zeile pro Spieler: <b>Vorname;Nachname;Spitzname</b> – aus Excel kopierte Spalten (Tab) gehen auch. „Vorname Nachname“ ohne Spitzname geht ebenfalls.</p>
+      <textarea id="pbulk" rows="6" style="width:100%;font-size:16px;padding:10px;border-radius:8px;border:2px solid #3f6fbf;background:#0b2d6b;color:#fff" placeholder="Max;Mustermann;Maxi&#10;Erika;Musterfrau;Eri"></textarea>
+      <button class="btn sec" id="pbadd">In die Liste übernehmen</button>
+    </details>
+    <p class="note">Tipp: Den Spitznamen so wählen, wie bisher an den Tablets gespielt wurde – dann zählen alte und neue Spiele zusammen. Wird ein Spitzname später geändert, werden alle bisherigen Spiele und Trainings automatisch mit umbenannt.</p>
     <button class="btn" id="rsave">Spielerliste speichern</button>
     <div class="msg" id="m5"></div>
   </div>
@@ -135,46 +135,60 @@ table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-
     var h = Math.floor(d.uptime / 3600), m = Math.floor(d.uptime % 3600 / 60);
     $('piinfo').innerHTML = 'Läuft seit ' + h + ' Std. ' + m + ' Min. · Uhrzeit am Server: ' + new Date(d.time).toLocaleString('de-DE');
   });
-  // ---- Vereinsspieler
-  function cleanLine(l) {
-    // erste Spalte mit Buchstaben nehmen (nuLiga: Nr. | Name | Pass-Nr. …)
-    var cols = l.split(/\t|;|\s{3,}/), t = '';
-    for (var i = 0; i < cols.length; i++) if (/[A-Za-zÄÖÜäöüß]/.test(cols[i])) { t = cols[i]; break; }
-    t = t.replace(/\([^)]*\)/g, ' ').replace(/[0-9#*]+/g, ' ').replace(/\s+/g, ' ').replace(/^[\s.,:\-–]+|[\s.,:\-–]+$/g, '');
-    var m = /^([^,]+),\s*(.+)$/.exec(t);
-    if (m) t = m[2] + ' ' + m[1];
-    return t.replace(/^\s+|\s+$/g, '');
+  // ---- Vereinsspieler (Vorname, Nachname, Spitzname)
+  var people = [], dirtyP = false;
+  function pRow(x, i) {
+    var st = 'font-size:16px;padding:9px 10px;border-radius:6px;border:2px solid #3f6fbf;background:#fff;color:#071d47;min-width:0';
+    return '<div class="prw" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid #23498f">' +
+      '<input data-pi="' + i + '" data-pf="first" value="' + esc(x.first) + '" placeholder="Vorname" style="' + st + ';flex:1 1 40%">' +
+      '<input data-pi="' + i + '" data-pf="last" value="' + esc(x.last) + '" placeholder="Nachname" style="' + st + ';flex:1 1 40%">' +
+      '<input data-pi="' + i + '" data-pf="nick" value="' + esc(x.nick) + '" placeholder="Spitzname (Tablet)" maxlength="24" style="' + st + ';flex:1 1 60%;font-weight:bold;border-color:#c9a227">' +
+      '<button data-pdel="' + i + '" title="entfernen" style="flex:0 0 auto;width:40px;height:40px;border-radius:20px;border:0;background:#6b1d2d;color:#fff;font-size:18px">✕</button></div>';
   }
-  function fmtName(t, f) {
-    var w = t.split(' ');
-    if (f === 'first' || w.length < 2) return w[0];
-    if (f === 'short') return w[0] + ' ' + w[w.length - 1].charAt(0) + '.';
-    return t;
+  function drawPeople() {
+    var h = '';
+    for (var i = 0; i < people.length; i++) h += pRow(people[i], i);
+    $('plist').innerHTML = h || '<p class="note">Noch keine Spieler – über „+ Spieler hinzufügen“ anlegen.</p>';
   }
-  function rosterList(f) {
-    var lines = $('roster').value.split(/\n/), out = [], seen = {}, full = [], cnt = {}, i, t;
-    for (i = 0; i < lines.length; i++) { t = cleanLine(lines[i]); if (t) { full.push(t); var fn = t.split(' ')[0].toLowerCase(); cnt[fn] = (cnt[fn] || 0) + 1; } }
-    for (i = 0; i < full.length; i++) {
-      // „nur Vorname“: bei gleichen Vornamen automatisch mit Anfangsbuchstaben (Michael A., Michael G.)
-      var ff = f === 'first' && cnt[full[i].split(' ')[0].toLowerCase()] > 1 ? 'short' : f;
-      t = fmtName(full[i], ff).slice(0, 24);
-      if (!seen[t.toLowerCase()]) { seen[t.toLowerCase()] = 1; out.push(t); }
-    }
-    return out;
+  function readPeople() {
+    var ins = $('plist').getElementsByTagName('input');
+    for (var i = 0; i < ins.length; i++) { var k = +ins[i].getAttribute('data-pi'), f = ins[i].getAttribute('data-pf'); if (people[k]) people[k][f] = ins[i].value.replace(/^\s+|\s+$/g, ''); }
   }
-  var rfmt = 'keep';
+  // Zeile aus Excel/Text: „Vorname;Nachname;Spitzname“, Tab-getrennt oder „Vorname Nachname“
+  function parseLine(l) {
+    var c = l.split(/\t|;/).map(function (x) { return x.replace(/^\s+|\s+$/g, ''); }).filter(function (x, k, a) { return x || k < a.length - 1; });
+    if (!c.length || !c.join('')) return null;
+    if (c.length >= 3) return { first: c[0], last: c[1], nick: c[2] };
+    if (c.length === 2) return c[0].indexOf(' ') > 0 ? { first: c[0].split(' ')[0], last: c[0].split(' ').slice(1).join(' '), nick: c[1] } : { first: c[0], last: c[1], nick: '' };
+    var m = /^([^,]+),\s*(.+)$/.exec(c[0]); if (m) return { first: m[2], last: m[1], nick: '' };
+    var w = c[0].split(/\s+/); return { first: w[0], last: w.slice(1).join(' '), nick: '' };
+  }
   function loadRoster() {
     req('GET', '/api/state', null, function (e, d) {
       if (e || !d) return;
       var r = d.roster || [];
-      if (document.activeElement !== $('roster')) $('roster').value = r.join('\n');
-      $('rcount').innerHTML = r.length ? '<b>' + r.length + ' Spieler</b> gespeichert.' : 'Noch keine Vereinsspieler gespeichert.';
+      if (!dirtyP) { people = (d.people && d.people.length ? d.people : r.map(function (n, i) { return { id: 'p' + i, nick: n, first: '', last: '' }; })).map(function (x) { return { id: x.id, first: x.first || '', last: x.last || '', nick: x.nick || '' }; }); drawPeople(); }
+      $('rcount').innerHTML = r.length ? '<b>' + r.length + ' Spieler</b> gespeichert (dazu Gast 1–4).' : 'Noch keine Vereinsspieler gespeichert.';
       var lk = '';
-      for (var i = 0; i < r.length; i++) lk += '<a href="/profil?name=' + encodeURIComponent(r[i]) + '" style="padding:8px 12px;border-radius:18px;background:#10377f;border:1px solid #3f6fbf;color:#fff;text-decoration:none">' + esc(r[i]) + ' →</a>';
+      for (var i = 0; i < r.length; i++) lk += '<a href="/profil?name=' + encodeURIComponent(r[i]) + '" style="padding:8px 12px;border-radius:18px;background:#10377f;border:1px solid #3f6fbf;color:#fff;text-decoration:none;font-size:15px">' + esc(r[i]) + '</a>';
       $('rlinks').innerHTML = lk || '<span class="note">Erst die Spielerliste speichern.</span>';
       loadMerge(r);
     });
   }
+  $('plist').oninput = function () { dirtyP = true; };
+  $('plist').onclick = function (ev) {
+    var k = ev.target.getAttribute && ev.target.getAttribute('data-pdel'); if (k === null || k === undefined) return;
+    readPeople(); var x = people[+k];
+    if ((x.first || x.nick) && !confirm('„' + (x.nick || x.first) + '“ aus der Liste entfernen? (Bisherige Spiele bleiben gespeichert.)')) return;
+    people.splice(+k, 1); dirtyP = true; drawPeople();
+  };
+  $('padd').onclick = function () { readPeople(); people.push({ id: '', first: '', last: '', nick: '' }); dirtyP = true; drawPeople(); var ins = $('plist').getElementsByTagName('input'); if (ins.length) ins[ins.length - 3].focus(); };
+  $('pbadd').onclick = function () {
+    readPeople(); var lines = $('pbulk').value.split(/\n/), n = 0;
+    for (var i = 0; i < lines.length; i++) { var x = parseLine(lines[i]); if (x) { x.id = ''; people.push(x); n++; } }
+    $('pbulk').value = ''; dirtyP = true; drawPeople();
+    msg('m5', n + ' Spieler übernommen – prüfen und dann „Spielerliste speichern“.', true);
+  };
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   // Namen aus Spielen/Trainings, die (noch) keinem Vereinsspieler entsprechen
   function loadMerge(roster) {
@@ -213,17 +227,15 @@ table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-
       msg('m6', '„' + from + '“ → „' + to + '“: ' + d.matches + ' Spiele, ' + d.results + ' Trainings übertragen ✔', true); loadRoster();
     });
   };
-  $('rfmt').onclick = function (ev) {
-    var f = ev.target.getAttribute && ev.target.getAttribute('data-fmt'); if (!f) return;
-    var l = rosterList(f); $('roster').value = l.join('\n');
-    msg('m5', 'Umgestellt – prüfen und dann „Spielerliste speichern“.', true);
-  };
   $('rsave').onclick = function () {
-    var l = rosterList('keep');
-    req('PUT', '/api/roster', JSON.stringify({ names: l }), function (e, d) {
-      if (e || !d || !d.ok) return msg('m5', (d && d.error) || 'Speichern hat nicht geklappt');
-      $('roster').value = l.join('\n');
-      msg('m5', d.count + ' Spieler gespeichert ✔', true); loadRoster();
+    readPeople();
+    var list = people.filter(function (x) { return x.first || x.last || x.nick; }), seen = {}, dup = [];
+    for (var i = 0; i < list.length; i++) { var nk = (list[i].nick || list[i].first || list[i].last).toLowerCase(); if (seen[nk]) dup.push(list[i].nick || list[i].first); seen[nk] = 1; }
+    if (dup.length) return msg('m5', 'Spitzname doppelt: ' + esc(dup.join(', ')) + ' – bitte unterschiedliche Spitznamen vergeben.');
+    req('PUT', '/api/roster', JSON.stringify({ people: list }), function (e, d) {
+      if (e || !d || !d.ok) return msg('m5', (d && d.error) || e || 'Speichern hat nicht geklappt');
+      dirtyP = false;
+      msg('m5', d.count + ' Spieler gespeichert ✔' + (d.renamed ? ' · ' + d.renamed + ' alte Spiele/Trainings auf den neuen Spitznamen umbenannt' : ''), true); loadRoster();
     });
   };
   loadRoster();

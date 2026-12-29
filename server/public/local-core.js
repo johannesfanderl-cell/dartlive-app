@@ -893,9 +893,12 @@ function createCore(storage) {
   const s = storage.load('live');
   if (s && s.boards) { state = s; for (let i = 1; i <= BOARDS; i++) if (!state.boards[i]) state.boards[i] = { status: 'idle' }; if (!Array.isArray(state.names)) state.names = []; }
   if (!Array.isArray(state.roster)) state.roster = [];
+  // Spielerliste mit Vor-, Nachname und Spitzname (am Tablet wird der Spitzname angezeigt)
+  if (!Array.isArray(state.people)) state.people = state.roster.map(function (n, i) { return { id: 'p' + i, nick: n, first: '', last: '' }; });
   if (!Array.isArray(state.recent)) state.recent = state.names.filter(function (n) { return state.roster.indexOf(n) < 0; }).slice(0, 40);
   let archive = storage.load('matches'); if (!Array.isArray(archive)) archive = [];
   let results = storage.load('results'); if (!Array.isArray(results)) results = [];
+  mergeNames(); // Gäste und Vereinsspieler sofort in der Auswahl
   // Weitere Daten (Getränke, Anmeldelisten, Vereinsliga …) in einem gemeinsamen Speicher
   let extra = storage.load('extra'); if (!extra || typeof extra !== 'object' || Array.isArray(extra)) extra = {};
 
@@ -915,6 +918,7 @@ function createCore(storage) {
     const v = state.v, oldRoster = state.roster || [];
     state = b.live; state.v = Math.max(v, state.v || 0);
     if (!Array.isArray(state.roster) || !state.roster.length) state.roster = oldRoster; // ältere Sicherung ohne Spielerliste: Liste behalten
+    if (!Array.isArray(state.people) || !state.people.length) state.people = state.roster.map(function (n, i) { return { id: 'p' + i, nick: n, first: '', last: '' }; });
     state.rosterInit = 1;
     if (!Array.isArray(state.names)) state.names = [];
     if (!Array.isArray(state.roster)) state.roster = [];
@@ -1051,10 +1055,12 @@ function createCore(storage) {
   // Bearbeitet eine API-Anfrage (ohne /api/wait – das Warten regelt der Aufrufer)
   // Namensvorschläge: zuletzt gespielte zuerst, dann alle Vereinsspieler (alphabetisch)
   function mergeNames() {
+    const GUESTS = ['Gast 1', 'Gast 2', 'Gast 3', 'Gast 4'];
     const seen = {}, out = [];
     function add(n) { if (n && !seen[n.toLowerCase()]) { seen[n.toLowerCase()] = 1; out.push(n); } }
     (state.recent || []).slice(0, 40).forEach(add);
     (state.roster || []).slice().sort(function (a, b) { return a.localeCompare(b, 'de'); }).forEach(add);
+    GUESTS.forEach(add); // Gäste stehen immer zur Auswahl
     state.names = out;
   }
 
@@ -1178,6 +1184,46 @@ function createCore(storage) {
       const q = parse(body) || {};
       const from = cleanName(q.from), to = cleanName(q.to);
       if (!from || !to) return bad('Bitte alten und neuen Namen angeben');
+      const rr = renameAll(from, to);
+      mergeNames(); saveArchive(); saveResults(); changed(); save();
+      return ok({ ok: true, matches: rr.matches, results: rr.results });
+    }
+
+    // Vereins-Spielerliste: erscheint überall als Namensvorschlag (am Tablet der Spitzname)
+    if (method === 'PUT' && p === '/api/roster') {
+      const q = parse(body);
+      if (!q || (!Array.isArray(q.names) && !Array.isArray(q.people))) return bad('Ungültige Daten');
+      // Neue Form: [{ id, first, last, nick }] – ältere Form: { names: [...] }
+      const inp = Array.isArray(q.people) ? q.people : q.names.map(function (n) { return { nick: n }; });
+      const seen = {}, list = [], dup = [];
+      inp.slice(0, 200).forEach(function (x, i) {
+        x = x || {};
+        const first = String(x.first || '').replace(/[<>]/g, '').trim().slice(0, 30), last = String(x.last || '').replace(/[<>]/g, '').trim().slice(0, 30);
+        const nick = cleanName(x.nick) || cleanName(first) || cleanName(last);
+        if (!nick) return;
+        if (/^gast \d+$/i.test(nick)) return; // Gäste sind fest eingebaut
+        if (seen[nick.toLowerCase()]) { dup.push(nick); return; }
+        seen[nick.toLowerCase()] = 1;
+        list.push({ id: String(x.id || '').slice(0, 20) || ('p' + Date.now().toString(36) + i), nick: nick, first: first, last: last });
+      });
+      if (dup.length) return bad('Spitzname doppelt: ' + dup.join(', ') + ' – jeder Spitzname darf nur einmal vorkommen');
+      // Spitzname geändert? Dann alte Spiele und Trainings mit umbenennen, damit die Statistik zusammenbleibt
+      const old = {}; (state.people || []).forEach(function (o) { old[o.id] = o.nick; });
+      let renamed = 0;
+      list.forEach(function (x) { if (old[x.id] && old[x.id].toLowerCase() !== x.nick.toLowerCase()) { const r = renameAll(old[x.id], x.nick); renamed += r.matches + r.results; } });
+      state.people = list;
+      state.roster = list.map(function (x) { return x.nick; });
+      mergeNames(); if (renamed) { saveArchive(); saveResults(); }
+      changed(); save();
+      return ok({ ok: true, count: state.roster.length, renamed: renamed });
+    }
+
+    return { code: 404, json: { error: 'Nicht gefunden' } };
+  }
+
+  // Alte Schreibweise eines Namens in allen Spielen, Trainings und Vorschlägen ersetzen
+  function renameAll(from, to) {
+    {
       const lf = from.toLowerCase(); let nm = 0, nr = 0;
       archive.forEach(function (mm) {
         (mm.players || []).forEach(function (pl) {
@@ -1190,22 +1236,8 @@ function createCore(storage) {
       });
       results.forEach(function (r) { if (String(r.name).toLowerCase() === lf) { r.name = to; nr++; } });
       state.recent = state.recent.map(function (n) { return n.toLowerCase() === lf ? to : n; });
-      mergeNames(); saveArchive(); saveResults(); changed(); save();
-      return ok({ ok: true, matches: nm, results: nr });
+      return { matches: nm, results: nr };
     }
-
-    // Vereins-Spielerliste (z. B. aus nuLiga): erscheint überall als Namensvorschlag
-    if (method === 'PUT' && p === '/api/roster') {
-      const q = parse(body);
-      if (!q || !Array.isArray(q.names)) return bad('Ungültige Daten');
-      const seen = {}, list = [];
-      q.names.forEach(function (n) { n = cleanName(n); if (n && !seen[n.toLowerCase()]) { seen[n.toLowerCase()] = 1; list.push(n); } });
-      state.roster = list.slice(0, 200);
-      mergeNames(); changed(); save();
-      return ok({ ok: true, count: state.roster.length });
-    }
-
-    return { code: 404, json: { error: 'Nicht gefunden' } };
   }
 
   decorate();
