@@ -17,7 +17,7 @@ require('./extensions');
 const updater = require('./updater');
 
 // Daten liegen als JSON-Dateien im Ordner data/
-const FILES = { live: 'live.json', matches: 'matches.json', results: 'results.json', extra: 'extra.json' };
+const FILES = { live: 'live.json', matches: 'matches.json', results: 'results.json', extra: 'extra.json', photos: 'photos.json' };
 const core = createCore({
   load: function (name) { try { return JSON.parse(fs.readFileSync(path.join(DATA, FILES[name]), 'utf8')); } catch (e) { return null; } },
   save: function (name, obj) {
@@ -163,7 +163,7 @@ const server = http.createServer(function (req, res) {
     });
   }
 
-  const isFile = /^\/(icon\.svg|logo\.png|dartmeta\.js|local\.js|local-core\.js|sponsor\.js)$/.test(p);
+  const isFile = /^\/(icon\.svg|logo\.png|dartmeta\.js|local\.js|local-core\.js|sponsor\.js|foto\.js)$/.test(p);
   if (req.method === 'GET' && (PAGES[p] || isFile)) {
     const file = PAGES[p] || p.slice(1);
     return fs.readFile(path.join(PUB, file), function (err, data) {

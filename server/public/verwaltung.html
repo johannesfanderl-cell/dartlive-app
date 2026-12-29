@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="/local.js"></script>
+<script src="/foto.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <title>Verwaltung – Dart Live</title>
@@ -36,7 +37,9 @@ table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-
   <h3>Vereinsspieler</h3>
   <div class="card">
     <p class="note">Hier legst du alle Spieler mit <b>Vorname, Nachname und Spitzname</b> an. An den Tablets, im Training, bei Turnier, Liga und Strichliste erscheint der <b>Spitzname</b> zum Antippen.
-      Ohne Spitzname wird der Vorname genommen. <b>Gast 1 – Gast 4</b> stehen immer automatisch zur Auswahl.</p>
+      Ohne Spitzname wird der Vorname genommen. <b>Gast 1 – Gast 4</b> stehen immer automatisch zur Auswahl.
+      Mit <b>📷</b> bekommt jeder Spieler ein Foto – es erscheint am Monitor neben dem Namen, bei der Spielervorstellung, beim Leg-Gewinn, auf dem Siegerpodest und im Profil.</p>
+    <input type="file" id="pfile" accept="image/*" style="display:none">
     <div id="rcount" class="note"></div>
     <div id="plist"></div>
     <button class="btn sec" id="padd">+ Spieler hinzufügen</button>
@@ -142,9 +145,58 @@ table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-
     return '<div class="prw" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid #23498f">' +
       '<input data-pi="' + i + '" data-pf="first" value="' + esc(x.first) + '" placeholder="Vorname" style="' + st + ';flex:1 1 40%">' +
       '<input data-pi="' + i + '" data-pf="last" value="' + esc(x.last) + '" placeholder="Nachname" style="' + st + ';flex:1 1 40%">' +
-      '<input data-pi="' + i + '" data-pf="nick" value="' + esc(x.nick) + '" placeholder="Spitzname (Tablet)" maxlength="24" style="' + st + ';flex:1 1 60%;font-weight:bold;border-color:#c9a227">' +
-      '<button data-pdel="' + i + '" title="entfernen" style="flex:0 0 auto;width:40px;height:40px;border-radius:20px;border:0;background:#6b1d2d;color:#fff;font-size:18px">✕</button></div>';
+      phBtn(x, i) +
+      '<input data-pi="' + i + '" data-pf="nick" value="' + esc(x.nick) + '" placeholder="Spitzname (Tablet)" maxlength="24" style="' + st + ';flex:1 1 45%;font-weight:bold;border-color:#c9a227">' +
+      '<button data-pdel="' + i + '" title="entfernen" style="flex:0 0 auto;width:40px;height:40px;border-radius:20px;border:0;background:#6b1d2d;color:#fff;font-size:18px">✕</button>' + (openPh === i ? phPanel(x, i) : '') + '</div>';
   }
+  // ---- Spielerfotos: Bild wird im Gerät quadratisch zugeschnitten und verkleinert (320 × 320), dann auf dem Pi gespeichert
+  var openPh = -1, phFor = -1;
+  function phSrc(x) { return x && x.id && window.DartFoto ? DartFoto.byPid(x.id) : ''; }
+  function phBtn(x, i) {
+    var s = phSrc(x);
+    return '<button data-pph="' + i + '" title="Foto" style="flex:0 0 auto;width:44px;height:44px;border-radius:22px;border:2px solid #c9a227;background:#0b2d6b;color:#fff;font-size:20px;padding:0;overflow:hidden">' +
+      (s ? '<img src="' + s + '" alt="" data-pph="' + i + '" style="width:100%;height:100%;object-fit:cover;display:block">' : '📷') + '</button>';
+  }
+  function phPanel(x, i) {
+    var s = phSrc(x), b = 'font-size:16px;padding:10px 14px;border-radius:8px;border:0;font-weight:bold;margin:4px 6px 0 0';
+    return '<div style="flex:1 1 100%;display:flex;align-items:center;gap:12px;background:#0b2d6b;border:1px solid #3f6fbf;border-radius:10px;padding:10px;margin-top:4px">' +
+      (s ? '<img src="' + s + '" alt="" style="width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid #c9a227;flex:0 0 auto">' : '') +
+      '<div><div class="note" style="margin:0 0 4px">' + (s ? 'Foto von <b>' + esc(x.nick || x.first) + '</b>' : 'Noch kein Foto für <b>' + esc(x.nick || x.first) + '</b>') + '</div>' +
+      '<button data-phnew="' + i + '" style="' + b + ';background:#fff;color:#071d47">' + (s ? 'Neues Foto' : 'Foto wählen') + '</button>' +
+      (s ? '<button data-phdel="' + i + '" style="' + b + ';background:#6b1d2d;color:#fff">Foto löschen</button>' : '') +
+      '<button data-phx="1" style="' + b + ';background:#10377f;color:#fff;border:1px solid #3f6fbf">Fertig</button></div></div>';
+  }
+  function phSend(i, data) {
+    var x = people[i]; if (!x || !x.id) return;
+    msg('m5', data ? 'Foto wird gespeichert …' : 'Foto wird gelöscht …', true);
+    req('PUT', '/api/photo', JSON.stringify({ id: x.id, data: data || '' }), function (e, d) {
+      if (e || !d || !d.ok) return msg('m5', (d && d.error) || e || 'Foto speichern hat nicht geklappt');
+      req('GET', '/api/state', null, function (e2, st) {
+        if (window.DartFoto && st) DartFoto.sync(st, function () { readPeople(); drawPeople(); });
+        msg('m5', data ? 'Foto von „' + esc(x.nick || x.first) + '“ gespeichert ✔' : 'Foto gelöscht ✔', true);
+      });
+    });
+  }
+  function phResize(file, cb) {
+    var url = (window.URL || window.webkitURL).createObjectURL(file), im = new Image();
+    im.onload = function () {
+      var w = im.naturalWidth, h = im.naturalHeight, z = Math.min(w, h), N = 320;
+      var c = document.createElement('canvas'); c.width = N; c.height = N;
+      var g = c.getContext('2d');
+      // Mittig zuschneiden, bei Hochformat etwas weiter oben (dort ist meist das Gesicht)
+      var sx = (w - z) / 2, sy = h > w ? (h - z) * 0.25 : (h - z) / 2;
+      g.drawImage(im, sx, sy, z, z, 0, 0, N, N);
+      try { (window.URL || window.webkitURL).revokeObjectURL(url); } catch (e) {}
+      cb(c.toDataURL('image/jpeg', 0.85));
+    };
+    im.onerror = function () { cb(null); };
+    im.src = url;
+  }
+  $('pfile').onchange = function () {
+    var f = this.files && this.files[0], i = phFor; this.value = '';
+    if (!f || i < 0) return;
+    phResize(f, function (d) { if (!d) return msg('m5', 'Das Bild konnte nicht gelesen werden.'); phSend(i, d); });
+  };
   function drawPeople() {
     var h = '';
     for (var i = 0; i < people.length; i++) h += pRow(people[i], i);
@@ -167,6 +219,7 @@ table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-
     req('GET', '/api/state', null, function (e, d) {
       if (e || !d) return;
       var r = d.roster || [];
+      if (window.DartFoto) DartFoto.sync(d, function () { if (!dirtyP) { readPeople(); drawPeople(); } });
       if (!dirtyP) { people = (d.people && d.people.length ? d.people : r.map(function (n, i) { return { id: 'p' + i, nick: n, first: '', last: '' }; })).map(function (x) { return { id: x.id, first: x.first || '', last: x.last || '', nick: x.nick || '' }; }); drawPeople(); }
       $('rcount').innerHTML = r.length ? '<b>' + r.length + ' Spieler</b> gespeichert (dazu Gast 1–4).' : 'Noch keine Vereinsspieler gespeichert.';
       var lk = '';
@@ -177,10 +230,21 @@ table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-
   }
   $('plist').oninput = function () { dirtyP = true; };
   $('plist').onclick = function (ev) {
-    var k = ev.target.getAttribute && ev.target.getAttribute('data-pdel'); if (k === null || k === undefined) return;
+    var t = ev.target, ga = function (a) { return t.getAttribute ? t.getAttribute(a) : null; };
+    if (ga('data-pph') !== null) {
+      readPeople(); var pi = +ga('data-pph');
+      if (!people[pi].id || dirtyP) return msg('m5', 'Bitte zuerst „Spielerliste speichern“ – danach kann das Foto hinzugefügt werden.');
+      openPh = openPh === pi ? -1 : pi; drawPeople();
+      if (openPh >= 0 && !phSrc(people[pi])) { phFor = pi; $('pfile').click(); }
+      return;
+    }
+    if (ga('data-phnew') !== null) { phFor = +ga('data-phnew'); $('pfile').click(); return; }
+    if (ga('data-phdel') !== null) { readPeople(); var di = +ga('data-phdel'); if (confirm('Foto von „' + (people[di].nick || people[di].first) + '“ löschen?')) phSend(di, ''); return; }
+    if (ga('data-phx') !== null) { readPeople(); openPh = -1; drawPeople(); return; }
+    var k = ga('data-pdel'); if (k === null || k === undefined) return;
     readPeople(); var x = people[+k];
     if ((x.first || x.nick) && !confirm('„' + (x.nick || x.first) + '“ aus der Liste entfernen? (Bisherige Spiele bleiben gespeichert.)')) return;
-    people.splice(+k, 1); dirtyP = true; drawPeople();
+    people.splice(+k, 1); openPh = -1; dirtyP = true; drawPeople();
   };
   $('padd').onclick = function () { readPeople(); people.push({ id: '', first: '', last: '', nick: '' }); dirtyP = true; drawPeople(); var ins = $('plist').getElementsByTagName('input'); if (ins.length) ins[ins.length - 3].focus(); };
   $('pbadd').onclick = function () {

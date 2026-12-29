@@ -158,6 +158,16 @@ body.single .ban.lw { font-size: 1.5em; }
 .ban.lw .st { margin-top: 0.45em; font-size: 0.95em; color: #fff; }
 .ban.lw .st b { color: #ffd34d; font-size: 1.3em; margin: 0 0.2em; }
 .ban { position: absolute; left: 0; right: 0; top: 40%; padding: 0.6em 0.4em; background: #ffffff; color: #071d47; text-align: center; font-size: 1.5em; font-weight: bold; text-transform: uppercase; border-top: 0.15em solid #3f6fbf; border-bottom: 0.15em solid #3f6fbf; }
+/* Spielerfotos (rund, neben dem Namen) */
+img.dfoto { width: 1.5em; height: 1.5em; border-radius: 50%; object-fit: cover; vertical-align: middle; margin: -0.25em 0.35em -0.2em 0; border: 0.07em solid #c9a227; background: #0b2d6b; }
+.intro img.dfoto.big { display: block; width: 4.2em; height: 4.2em; margin: 0 auto 0.25em auto; border-width: 0.12em; }
+body.single .intro img.dfoto.big { width: 6.5em; height: 6.5em; }
+.ban.lw .lwn { display: flex; align-items: center; justify-content: center; max-width: 100%; }
+.ban.lw img.dfoto.big { width: 3em; height: 3em; margin: 0.1em 0.45em 0.1em 0; border-width: 0.1em; flex: 0 0 auto; }
+.win img.dfoto.big { display: block; width: 4.5em; height: 4.5em; margin: 0 auto 0.4em auto; border-width: 0.12em; }
+.fin .fh img.dfoto { width: 1.15em; height: 1.15em; vertical-align: -0.18em; margin-right: 0.3em; }
+.nm img.dfoto { width: 1.2em; height: 1.2em; margin: 0 0.3em 0 0; vertical-align: -0.22em; border-width: 0.06em; }
+.intro .nm img.dfoto.big { vertical-align: baseline; }
 </style>
 </head>
 <body>
@@ -165,6 +175,7 @@ body.single .ban.lw { font-size: 1.5em; }
 <div id="wrap"></div>
 <div id="spbar" style="position:absolute;left:0;right:0;bottom:0;display:none;overflow:hidden;border-top:0.12em solid #3f6fbf"></div>
 <script src="/sponsor.js"></script>
+<script src="/foto.js"></script>
 
 <script>
 (function () {
@@ -206,7 +217,7 @@ body.single .ban.lw { font-size: 1.5em; }
     var h = '<table class="duo intro"><tr>';
     for (var i = 0; i < 2; i++) {
       var p = b.players[i], s = stats && stats[p.name.toLowerCase()];
-      h += '<td class="' + (i === 0 ? 'l' : 'r') + '"><div class="nm">' + esc(p.name) + '</div>' +
+      h += '<td class="' + (i === 0 ? 'l' : 'r') + '"><div class="nm">' + (window.DartFoto ? DartFoto.img(p.name, 'big') : '') + esc(p.name) + '</div>' +
         (s ? '<div class="st">&Oslash; ' + (s.darts ? (s.sum / s.darts * 3).toFixed(1).replace('.', ',') : '–') + '</div><div class="st">' + s.games + ' Spiele &middot; ' + s.wins + ' Siege</div>' +
           '<div class="st">High Finish ' + (s.hf || '–') + (s.c180 ? ' &middot; ' + s.c180 + '&times; 180' : '') + '</div>' : '<div class="st">' + (stats ? 'erstes Spiel' : '&nbsp;') + '</div>') + '</td>';
     }
@@ -281,7 +292,7 @@ body.single .ban.lw { font-size: 1.5em; }
       for (var t = 0; t < rows.length; t++) {
         var rw = rows[t];
         h += '<div class="pb tr' + (rw.on ? ' on' : '') + '"><div class="pbi">' +
-          '<div class="nm"><i>' + (rw.bl ? '<small class="bl">' + esc(rw.bl) + '</small>' : '') + esc(rw.big) + '</i>' + (rw.on ? '&#9654; ' : '') + esc(rw.name) + '</div>' +
+          '<div class="nm"><i>' + (rw.bl ? '<small class="bl">' + esc(rw.bl) + '</small>' : '') + esc(rw.big) + '</i>' + (rw.on ? '&#9654; ' : '') + (window.DartFoto ? DartFoto.img(rw.name) : '') + esc(rw.name) + '</div>' +
           '<div class="st">' + esc(rw.small) + '</div>' +
           (rw.vl && rw.vl.length ? '<div class="st vl">' + rw.vl.map(esc).join('<br>') + '</div>' : '') +
           (rw.on && vw.cur ? '<div class="st cur">' + esc(vw.cur) + '</div>' : '') +
@@ -295,7 +306,7 @@ body.single .ban.lw { font-size: 1.5em; }
       for (var d = 0; d < nd; d++) {
         var q = b.players[d];
         h += '<td class="' + (d < nd - 1 ? 'l' : 'r') + (b.turn === d ? ' on' : '') + '">' +
-          '<div class="nm">' + (b.turn === d ? '&#9654; ' : '') + esc(q.name) + '<i>Legs ' + q.legs + '</i></div>' +
+          '<div class="nm">' + (b.turn === d ? '&#9654; ' : '') + (window.DartFoto ? DartFoto.img(q.name) : '') + esc(q.name) + '<i>Legs ' + q.legs + '</i></div>' +
           '<div class="rm">' + q.rem + '</div>' +
           '<div class="st">&Oslash; ' + avg(q) + lastOf(q, nd > 2 ? 3 : 6) + '</div></td>';
       }
@@ -306,7 +317,7 @@ body.single .ban.lw { font-size: 1.5em; }
       for (var i = 0; i < npl; i++) {
         var p = b.players[i];
         h += '<div class="pb' + (b.turn === i ? ' on' : '') + '"><div class="pbi">' +
-          '<div class="nm"><i>' + p.legs + '</i>' + (b.turn === i ? '&#9654; ' : '') + esc(p.name) + '</div>' +
+          '<div class="nm"><i>' + p.legs + '</i>' + (b.turn === i ? '&#9654; ' : '') + (window.DartFoto ? DartFoto.img(p.name) : '') + esc(p.name) + '</div>' +
           '<div class="rm">' + p.rem + '</div>' +
           '<div class="st">&Oslash; ' + avg(p) + lastOf(p, 3) + '</div>' +
           '</div></div>';
@@ -315,12 +326,12 @@ body.single .ban.lw { font-size: 1.5em; }
       var w = b.players[b.winner], l = b.players[1 - b.winner];
       var nxd = nextFor(n);
       if (single) { var fh = finHTML(n, b); h += nxd ? fh.slice(0, -12) + nxStrip(nxd) + '</div></div>' : fh; }
-      else if (b.players.length === 2) h += '<div class="win"><div><small>Sieger</small><b>' + esc(w.name) + '</b><em>' + w.legs + ' : ' + l.legs + '</em>' +
+      else if (b.players.length === 2) h += '<div class="win"><div>' + (window.DartFoto ? DartFoto.img(w.name, 'big') : '') + '<small>Sieger</small><b>' + esc(w.name) + '</b><em>' + w.legs + ' : ' + l.legs + '</em>' +
         '<small>gegen ' + esc(l.name) + '</small>' + (nxd ? nxStrip(nxd) : '') + '</div></div>';
       else {
         var rk = b.players.slice().sort(function (x, y) { return y.legs - x.legs; }), rs = '';
         for (var ri = 1; ri < rk.length; ri++) rs += '<p>' + (ri + 1) + '. ' + esc(rk[ri].name) + ' &middot; ' + rk[ri].legs + ' Legs</p>';
-        h += '<div class="win"><div><small>Sieger</small><b>' + esc(w.name) + '</b><em>' + w.legs + ' Legs</em>' + rs + '</div></div>';
+        h += '<div class="win"><div>' + (window.DartFoto ? DartFoto.img(w.name, 'big') : '') + '<small>Sieger</small><b>' + esc(w.name) + '</b><em>' + w.legs + ' Legs</em>' + rs + '</div></div>';
       }
     } else if (nextFor(n)) {
       var nx = nextFor(n);
@@ -335,7 +346,7 @@ body.single .ban.lw { font-size: 1.5em; }
       if (b.banner === 'Game on!') h += '<div class="ban go"><img src="/logo.png" alt="" onerror="this.style.display=\'none\'"><b>Game on!</b>' + (b.players && b.players[b.turn] ? '<small>' + esc(b.players[b.turn].name) + ' beginnt</small>' : '') + '</div>';
       else if (b.legWin && b.legWin.id === b.bannerId) {
         var lw = b.legWin;
-        h += '<div class="ban lw"><div class="k">Leg ' + lw.leg + ' gewonnen</div><div class="n">' + esc(lw.name) + '</div>' +
+        h += '<div class="ban lw"><div class="k">Leg ' + lw.leg + ' gewonnen</div><div class="lwn">' + (window.DartFoto ? DartFoto.img(lw.name, 'big') : '') + '<div class="n">' + esc(lw.name) + '</div></div>' +
           (lw.high ? '<div class="hf">High Finish</div>' : '') +
           '<table><tr><td><small>Checkout</small><b>' + lw.check + '</b></td><td><small>Darts</small><b>' + lw.darts + '</b></td><td><small>&Oslash; Leg</small><b>' + num1(lw.avg) + '</b></td></tr></table>' +
           '<div class="st">Stand <b>' + esc(lw.stand) + '</b></div></div>';
@@ -354,7 +365,7 @@ body.single .ban.lw { font-size: 1.5em; }
     var P = b.players, w = P[b.winner], two = P.length === 2, i;
     var order = [b.winner]; for (i = 0; i < P.length; i++) if (i !== b.winner) order.push(i);
     if (!two) order = P.map(function (p, k) { return k; }).sort(function (x, y) { return P[y].legs - P[x].legs; });
-    var h = '<div class="fin" id="fin' + n + '"><div class="fi"><div class="fh"><small>Sieger</small><b>🏆 ' + esc(w.name) + '</b><em>' +
+    var h = '<div class="fin" id="fin' + n + '"><div class="fi"><div class="fh"><small>Sieger</small><b>🏆 ' + (window.DartFoto ? DartFoto.img(w.name) : '') + esc(w.name) + '</b><em>' +
       (two ? w.legs + ' : ' + P[1 - b.winner].legs : w.legs + ' Legs') + '</em></div><table class="ft"><tr><th></th>';
     for (i = 0; i < order.length; i++) h += '<th' + (order[i] === b.winner ? ' class="w"' : '') + '>' + esc(P[order[i]].name) + '</th>';
     h += '</tr>';
@@ -382,7 +393,7 @@ body.single .ban.lw { font-size: 1.5em; }
       h += '<td class="top ' + (d < np - 1 ? 'l' : 'r') + (b.turn === d ? ' on' : '') + '">' +
         // Legs außen (linker Spieler links, rechter Spieler rechts), Name mittig über dem Rest
         '<div class="lgb ' + (d < np / 2 ? 'lo' : 'ro') + '"><small>LEGS</small><b>' + q.legs + '</b></div>' +
-        '<div class="nm mc">' + (b.turn === d ? '<span class="ar">&#9654;</span>' : '') + esc(q.name) + '</div>' +
+        '<div class="nm mc">' + (b.turn === d ? '<span class="ar">&#9654;</span>' : '') + (window.DartFoto ? DartFoto.img(q.name) : '') + esc(q.name) + '</div>' +
         '<div class="rm">' + q.rem + '</div></td>';
     }
     h += '</tr><tr>';
@@ -493,6 +504,7 @@ body.single .ban.lw { font-size: 1.5em; }
     first = false;
     state = data; version = data.v;
     if (window.Sponsor) Sponsor.update(data.sponsorsRev || 0);
+    if (window.DartFoto) DartFoto.sync(data, render);
     render();
   }
 

@@ -63,6 +63,8 @@ table.best b { display: block; font-size: 2.3em; color: #ffd34d; } table.best sp
 .champ { margin: 0.4em; padding: 0.5em; text-align: center; background: #fff; color: #071d47; font-size: 2.2em; font-weight: bold; text-transform: uppercase; }
 .champ small { display: block; font-size: 0.45em; font-weight: normal; text-transform: none; margin-top: 0.2em; }
 .empty { padding: 3em 1em; text-align: center; font-size: 1.6em; color: #b7d3ff; }
+img.dfoto { display: block; width: 3.4em; height: 3.4em; margin: 0 auto 0.2em auto; border-radius: 50%; object-fit: cover; border: 0.1em solid #c9a227; background: #0b2d6b; }
+.pod .p1 img.dfoto { width: 4.6em; height: 4.6em; }
 </style>
 </head>
 <body>
@@ -70,6 +72,7 @@ table.best b { display: block; font-size: 2.3em; color: #ffd34d; } table.best sp
 <div id="wrap"><div class="empty">Lade …</div></div>
 <div id="spbar" style="position:fixed;left:0;right:0;bottom:0;display:none;overflow:hidden;border-top:0.12em solid #3f6fbf"></div>
 <script src="/sponsor.js"></script>
+<script src="/foto.js"></script>
 <script>
 (function () {
   var S = null, version = 0;
@@ -213,9 +216,9 @@ table.best b { display: block; font-size: 2.3em; color: #ffd34d; } table.best sp
     }
     var third = p.third || [];
     var h = '<div class="ptitle"><small>Sieger</small><b>' + esc(p.first) + '</b></div><table class="pod"><tr>' +
-      '<td class="p2">' + (p.second ? '<div class="nm">' + esc(p.second) + '</div><div class="sub">' + sub(p.second) + '</div>' : '') + '<div class="blk">2</div></td>' +
-      '<td class="p1"><div class="cup">&#127942;</div><div class="nm">' + esc(p.first) + '</div><div class="sub">' + sub(p.first) + '</div><div class="blk">1</div></td>' +
-      '<td class="p3">' + (third.length ? '<div class="nm">' + third.map(esc).join(' &middot; ') + '</div><div class="sub">' + (third.length === 1 ? sub(third[0]) : 'Halbfinale') + '</div>' : '') + '<div class="blk">3</div></td>' +
+      '<td class="p2">' + (p.second ? (window.DartFoto ? DartFoto.img(p.second) : '') + '<div class="nm">' + esc(p.second) + '</div><div class="sub">' + sub(p.second) + '</div>' : '') + '<div class="blk">2</div></td>' +
+      '<td class="p1"><div class="cup">&#127942;</div>' + (window.DartFoto ? DartFoto.img(p.first) : '') + '<div class="nm">' + esc(p.first) + '</div><div class="sub">' + sub(p.first) + '</div><div class="blk">1</div></td>' +
+      '<td class="p3">' + (third.length ? (third.length === 1 ? (window.DartFoto ? DartFoto.img(third[0]) : '') : '') + '<div class="nm">' + third.map(esc).join(' &middot; ') + '</div><div class="sub">' + (third.length === 1 ? sub(third[0]) : 'Halbfinale') + '</div>' : '') + '<div class="blk">3</div></td>' +
       '</tr></table>';
     var cells = [];
     if (be.avg) cells.push(['Höchster &Oslash;', f1(be.avg.v), esc(be.avg.by)]);
@@ -310,7 +313,7 @@ table.best b { display: block; font-size: 2.3em; color: #ffd34d; } table.best sp
       if (r.readyState !== 4 || done) return;
       done = true; clearTimeout(guard);
       var d = null; try { d = JSON.parse(r.responseText); } catch (e) { d = null; }
-      if (d) { S = d; version = d.v; if (window.Sponsor) Sponsor.update(d.sponsorsRev || 0); render(); setTimeout(poll, 50); } else setTimeout(poll, 2500);
+      if (d) { S = d; version = d.v; if (window.Sponsor) Sponsor.update(d.sponsorsRev || 0); if (window.DartFoto) DartFoto.sync(d, render); render(); setTimeout(poll, 50); } else setTimeout(poll, 2500);
     };
     r.open('GET', '/api/wait?v=' + version + '&_=' + new Date().getTime(), true); r.send();
   }

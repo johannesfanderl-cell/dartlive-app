@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <script src="/local.js"></script>
 <script src="/dartmeta.js"></script>
+<script src="/foto.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <title>Spielerprofil – Dart Live</title>
@@ -45,6 +46,8 @@ svg text { fill: #b7d3ff; font-size: 12px; }
 input.q { width: 100%; max-width: 360px; padding: 10px 12px; border-radius: 8px; border: 2px solid #3f6fbf; background: #0b2d6b; color: #fff; font-size: 16px; margin-bottom: 10px; }
 .up { color: #8cff9e; } .down { color: #ffb3b3; }
 .gold { color: #ffd34d; }
+img.dfoto { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 12px; border: 2px solid #c9a227; background: #0b2d6b; }
+.chips button img.dfoto { width: 22px; height: 22px; margin: -4px 6px -4px -6px; border-width: 1px; }
 </style>
 </head>
 <body>
@@ -64,7 +67,7 @@ input.q { width: 100%; max-width: 360px; padding: 10px 12px; border-radius: 8px;
     got = 0;
     get('/api/matches', function (d) { if (d) matches = d.matches || []; if (++got === 2) render(); });
     get('/api/results', function (d) { if (d) results = d.results || []; if (++got === 2) render(); });
-    get('/api/state', function (d) { if (d && d.roster) { roster = d.roster; people = d.people || []; if (got >= 2) render(); } });
+    get('/api/state', function (d) { if (d && d.roster) { roster = d.roster; people = d.people || []; if (window.DartFoto) DartFoto.sync(d, function () { if (got >= 2) render(); }); if (got >= 2) render(); } });
     get('/api/x/ehrentafel', function (d) { if (d && d.items) { honors = d.items; if (got >= 2) render(); } });
   }
   function wait() { get('/api/wait?v=' + version, function (d) { if (d) { if (d.v !== version) { version = d.v; load(); } setTimeout(wait, 100); } else setTimeout(wait, 3000); }); }
@@ -98,7 +101,7 @@ input.q { width: 100%; max-width: 360px; padding: 10px 12px; border-radius: 8px;
   function pickHTML() {
     var ns = allNames(), h = '<h2>Spieler wählen</h2><input class="q" id="q" placeholder="Name suchen …" value="' + esc(filter) + '"><div class="chips">';
     var shown = 0;
-    for (var i = 0; i < ns.length; i++) if (!filter || ns[i].toLowerCase().indexOf(filter.toLowerCase()) >= 0) { h += '<button data-p="' + esc(ns[i]) + '">' + esc(ns[i]) + '</button>'; shown++; }
+    for (var i = 0; i < ns.length; i++) if (!filter || ns[i].toLowerCase().indexOf(filter.toLowerCase()) >= 0) { h += '<button data-p="' + esc(ns[i]) + '">' + (window.DartFoto ? DartFoto.img(ns[i]) : '') + esc(ns[i]) + '</button>'; shown++; }
     if (!shown) h += '<p class="note">Noch keine Spieler – Profile entstehen automatisch aus Spielen und Trainings.</p>';
     return h + '</div><p class="note">Sortiert nach Trainingstagen. Das Profil zeigt X01-Spiele, alle Trainingsspiele mit Verlauf, die Trainingsbeteiligung und die Wochen-Challenge.</p>';
   }
@@ -135,7 +138,7 @@ input.q { width: 100%; max-width: 360px; padding: 10px 12px; border-radius: 8px;
   }
 
   function profileHTML() {
-    var h = '<button class="back" data-back="1">← Alle Spieler</button><h2>' + esc(player) + (fullName(player) && fullName(player).toLowerCase() !== player.toLowerCase() ? ' <small style="font-weight:normal;color:#b7d3ff;font-size:.65em">' + esc(fullName(player)) + '</small>' : '') + '</h2>' + honorsHTML();
+    var h = '<button class="back" data-back="1">← Alle Spieler</button><h2>' + (window.DartFoto ? DartFoto.img(player) : '') + esc(player) + (fullName(player) && fullName(player).toLowerCase() !== player.toLowerCase() ? ' <small style="font-weight:normal;color:#b7d3ff;font-size:.65em">' + esc(fullName(player)) + '</small>' : '') + '</h2>' + honorsHTML();
     var ys = {}; ys[new Date().getFullYear()] = 1;
     matches.forEach(function (m) { ys[new Date(m.date).getFullYear()] = 1; }); results.forEach(function (r) { ys[new Date(r.date).getFullYear()] = 1; });
     h += '<div class="bar"><div class="seg">';

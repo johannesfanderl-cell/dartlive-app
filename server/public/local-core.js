@@ -901,17 +901,20 @@ function createCore(storage) {
   mergeNames(); // Gäste und Vereinsspieler sofort in der Auswahl
   // Weitere Daten (Getränke, Anmeldelisten, Vereinsliga …) in einem gemeinsamen Speicher
   let extra = storage.load('extra'); if (!extra || typeof extra !== 'object' || Array.isArray(extra)) extra = {};
+  // Spielerfotos: { Spieler-ID: 'data:image/jpeg;base64,…' } – eigene Datei, nur auf dem Pi
+  let photos = storage.load('photos'); if (!photos || typeof photos !== 'object' || Array.isArray(photos)) photos = {};
 
   const listeners = [];
   function save() { storage.save('live', state); }
   function saveArchive() { storage.save('matches', archive); }
   function saveResults() { storage.save('results', results); }
   function saveExtra() { storage.save('extra', extra); }
+  function savePhotos() { storage.save('photos', photos); state.photoV = (state.photoV || 0) + 1; }
 
   function backup() {
     const live = JSON.parse(JSON.stringify(state));
     delete live.standings; delete live.upcoming; delete live.leagueScore; delete live.blindTable; delete live.podium; delete live.tbest;
-    return { app: 'Dart Live', format: 1, date: new Date().toISOString(), live: live, matches: archive, results: results, extra: extra };
+    return { app: 'Dart Live', format: 1, date: new Date().toISOString(), live: live, matches: archive, results: results, extra: extra, photos: photos };
   }
   function restore(b) {
     if (!b || b.app !== 'Dart Live' || !b.live || !b.live.boards) throw new Error('Das ist keine Dart-Live-Sicherung');
@@ -928,7 +931,8 @@ function createCore(storage) {
     archive = Array.isArray(b.matches) ? b.matches : [];
     results = Array.isArray(b.results) ? b.results : [];
     extra = b.extra && typeof b.extra === 'object' ? b.extra : {};
-    saveArchive(); saveResults(); saveExtra();
+    if (b.photos && typeof b.photos === 'object' && !Array.isArray(b.photos)) photos = b.photos; // ältere Sicherung ohne Fotos: Fotos behalten
+    saveArchive(); saveResults(); saveExtra(); savePhotos();
   }
 
   // Tabellen fürs Turnier mitschicken (berechnet, nicht gespeichert)
@@ -1189,6 +1193,23 @@ function createCore(storage) {
       return ok({ ok: true, matches: rr.matches, results: rr.results });
     }
 
+    // Spielerfotos: alle auf einmal (nach Spieler-ID; die Zuordnung zum Spitznamen steht in state.people)
+    if (method === 'GET' && p === '/api/photos') return ok({ v: state.photoV || 0, byId: photos });
+    if (method === 'PUT' && p === '/api/photo') {
+      const q = parse(body) || {};
+      const id = String(q.id || '');
+      if (!(state.people || []).some(function (x) { return x.id === id; })) return bad('Spieler nicht gefunden – bitte die Spielerliste zuerst speichern');
+      if (!q.data) delete photos[id];
+      else {
+        const d = String(q.data);
+        if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(d)) return bad('Ungültiges Bild');
+        if (d.length > 400000) return bad('Das Bild ist zu groß');
+        photos[id] = d;
+      }
+      savePhotos(); changed(); save();
+      return ok({ ok: true, v: state.photoV });
+    }
+
     // Vereins-Spielerliste: erscheint überall als Namensvorschlag (am Tablet der Spitzname)
     if (method === 'PUT' && p === '/api/roster') {
       const q = parse(body);
@@ -1213,6 +1234,10 @@ function createCore(storage) {
       list.forEach(function (x) { if (old[x.id] && old[x.id].toLowerCase() !== x.nick.toLowerCase()) { const r = renameAll(old[x.id], x.nick); renamed += r.matches + r.results; } });
       state.people = list;
       state.roster = list.map(function (x) { return x.nick; });
+      // Fotos gelöschter Spieler entfernen; neue Spitznamen brauchen eine neue Zuordnung am Monitor
+      const ids = {}; list.forEach(function (x) { ids[x.id] = 1; });
+      Object.keys(photos).forEach(function (k) { if (!ids[k]) delete photos[k]; });
+      savePhotos();
       mergeNames(); if (renamed) { saveArchive(); saveResults(); }
       changed(); save();
       return ok({ ok: true, count: state.roster.length, renamed: renamed });
@@ -1252,6 +1277,7 @@ function createCore(storage) {
       const a2 = storage.load('matches'); if (Array.isArray(a2)) archive = a2;
       const r2 = storage.load('results'); if (Array.isArray(r2)) results = r2;
       const e2 = storage.load('extra'); if (e2 && typeof e2 === 'object') extra = e2;
+      const f2 = storage.load('photos'); if (f2 && typeof f2 === 'object') photos = f2;
       decorate();
     }
   };
@@ -1584,7 +1610,7 @@ module.exports = EXT;
 })(__mods.extensions = { exports: {} }, undefined, __req);
 __mods.extensions = __mods.extensions.exports;
 /* Ersatz für XMLHttpRequest: /api/... wird direkt im Handy beantwortet, Daten im Gerätespeicher */
-var KEYS = { live: 'dl_live', matches: 'dl_matches', results: 'dl_results', extra: 'dl_extra' };
+var KEYS = { live: 'dl_live', matches: 'dl_matches', results: 'dl_results', extra: 'dl_extra', photos: 'dl_photos' };
 var core = __mods.core.createCore({
   load: function (name) { try { var t = window.localStorage.getItem(KEYS[name]); return t ? JSON.parse(t) : null; } catch (e) { return null; } },
   save: function (name, obj) { try { window.localStorage.setItem(KEYS[name], JSON.stringify(obj)); } catch (e) { /* Speicher voll */ } }
