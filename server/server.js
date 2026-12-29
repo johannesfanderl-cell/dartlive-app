@@ -147,6 +147,15 @@ const server = http.createServer(function (req, res) {
     return;
   }
 
+  // Excel-Auswertung (Spiele, Training, Average pro Tag/Woche/Monat)
+  if (req.method === 'GET' && p === '/api/export.xlsx') {
+    try {
+      const buf = require('./export').build(core.handle('GET', '/api/backup', '').json);
+      const day = new Date().toISOString().slice(0, 10);
+      res.writeHead(200, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': 'attachment; filename="dartlive-auswertung-' + day + '.xlsx"', 'Content-Length': buf.length, 'Cache-Control': 'no-cache' });
+      return res.end(buf);
+    } catch (e) { console.error('Excel-Export fehlgeschlagen:', e.message); return sendJSON(res, 500, { error: 'Excel-Export fehlgeschlagen' }); }
+  }
   if (p.indexOf('/api/') === 0) {
     return readBody(req, function (txt) {
       const r = core.handle(req.method, p, txt);

@@ -59,6 +59,11 @@ table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-
     <table id="mergetab"></table>
     <div class="msg" id="m6"></div>
   </div>
+  <h3>Auswertung</h3>
+  <div class="card" id="xlcard">
+    <p class="note"><b>Excel-Auswertung:</b> Alle Spiele und Trainings als Excel-Datei – mit 3-Dart-Average je Spieler pro Tag, Woche und Monat, Übersicht je Spieler, allen Spielen am Tablet, allen Trainingsergebnissen, Training je Spiel und den Turnieren.</p>
+    <a class="btn" id="xl" href="/api/export.xlsx" download>Auswertung als Excel herunterladen</a>
+  </div>
   <h3>Datensicherung</h3>
   <div class="card">
     <p class="note">Sichert alles: Spielstände, Turnier/Spieltag, Statistik, Trainings-Bestenliste, Vereinsliga, Strichliste und Anmeldelisten – in einer Datei.</p>
@@ -122,7 +127,7 @@ table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-
         ((ex.drinks && ex.drinks.entries) ? ex.drinks.entries.length : 0) + ' Striche · ' + (b.live.tournament ? '1 Turnier/Spieltag' : 'kein Turnier');
     });
   }
-  if (window.DartLokal) $('auto').style.display = 'none';
+  if (window.DartLokal) { $('auto').style.display = 'none'; $('xlcard').style.display = 'none'; } // Excel nur über den Server (Pi)
   req('GET', '/api/system', null, function (e, d) {
     if (e || !d || !d.pi) return;
     $('pi').style.display = 'block';
