@@ -1111,6 +1111,9 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
         add('Ø pro Aufnahme', avg(p.vs)); add('Höchste Aufnahme', maxOf(p.vs)); add('Niedrigste Aufnahme', minOf(p.vs));
         add('100+', cnt(p.vs, function (v) { return v >= 100; })); add('140+', cnt(p.vs, function (v) { return v >= 140; })); add('180', cnt(p.vs, function (v) { return v === 180; }));
         if ((p.vs || []).length >= 20) for (k = 0; k < p.vs.length; k += 10) add('Ø Aufnahme ' + (k + 1) + '–' + Math.min(k + 10, p.vs.length), avg(p.vs.slice(k, k + 10)));
+        // Aufnahmen nach Punktbereich (wie bei X-01)
+        var BD = [[0, 40], [41, 60], [61, 80], [81, 100], [101, 140], [141, 180]], nv = (p.vs || []).length;
+        for (k = 0; k < BD.length; k++) (function (B) { var c = cnt(p.vs, function (v) { return v >= B[0] && v <= B[1]; }); add('Aufnahmen ' + B[0] + '–' + B[1], c + (nv ? ' (' + Math.round(c / nv * 100) + ' %)' : '')); })(BD[k]);
         break;
       case 'halveit': case 'bermuda':
         var tg = HALVE[G.game], tv = p.tv || [], bi = -1;
@@ -1252,8 +1255,10 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
   }
 
   function menuHTML() {
-    var h = '<div class="scroll">' + (window.DART_PWA ? '<button class="big" data-a="match" style="margin:0 0 .8rem;background:#c9a227;border-color:#c9a227">🎯 X01-Spiel · 501 / 301 / 170</button>' : '') + challengeHTML() + plansHTML() + '<button class="big" data-a="mauer" style="margin:0 0 .8rem;background:#7b5cd6;border-color:#7b5cd6;color:#fff">🧱 Mauerbrecher · Arcade-Training</button><h2>Trainingsspiel wählen</h2><div class="games">';
+    // Oben: Wochen-Challenge und Vorlagen, darunter der X-01-Knopf (gold), dann alle Trainingsspiele – Mauerbrecher als normale Kachel
+    var h = '<div class="scroll">' + challengeHTML() + plansHTML() + '<button class="big" data-a="match" style="margin:0 0 .8rem;background:#c9a227;border-color:#c9a227;color:#071d47">🎯 X-01/170 Spiele · 501 / 301 / 170</button><h2>Trainingsspiel wählen</h2><div class="games">';
     for (var k in GAMES) h += '<button data-game="' + k + '"' + (setup.game === k ? ' class="on"' : '') + '><b>' + esc(GAMES[k].name) + '</b><small>' + esc(GAMES[k].desc) + '</small></button>';
+    h += '<button data-a="mauer"><b>Mauerbrecher</b><small>Arcade-Training: Ziel-Steine abwerfen, Level für Level</small></button>';
     h += '</div>';
     if (setup.game === 'atc') h += optHTML('Modus', 'atc', ['Single', 'Double', 'Triple'], setup.atc) + optHTML('Treffer je Feld', 'atcn', [1, 2, 3], setup.atcn) + optHTML('Richtung', 'atcd', ['Vorwärts', 'Rückwärts'], setup.atcd) +
       '<p class="note">Vorwärts: 1 bis 20, rückwärts: 20 bis 1 – Bull immer zum Schluss. Jedes Feld muss so oft getroffen werden wie eingestellt, erst dann geht es weiter. Wertung: wenigste Darts.</p>';
@@ -1314,7 +1319,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     if (setup.game === 'killer') h += '<p class="note">Jeder wirft seine Zahl mit der schwachen Hand und trägt sie neben dem Namen ein (1–20, jede Zahl nur einmal). <b>Wer die höchste Zahl hat, beginnt</b> – danach geht es absteigend weiter.</p>';
     h += '<div class="hint">' + esc(msg) + '</div>';
     h += chalPending ? '<button class="big" data-a="start" style="background:#c9a227;border-color:#c9a227;color:#071d47">🏆 Challenge starten</button>' : '<button class="big" data-a="start">Training starten</button>';
-    h += '<div class="row2"><button class="big sec" data-a="best">Bestenliste</button>' + '<button class="big sec" data-a="match">' + (window.DART_PWA ? 'X01-Spiel' : 'Zum Spielmodus') + '</button>' + '</div></div>';
+    h += '<div class="row2"><button class="big sec" data-a="best">Bestenliste</button>' + '<button class="big sec" data-a="match">X-01/170 Spiele</button>' + '</div></div>';
     return h;
   }
   function optHTML(label, key, vals, cur) {

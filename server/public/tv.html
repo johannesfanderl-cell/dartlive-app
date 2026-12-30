@@ -182,6 +182,8 @@ body.single .intro img.dfoto.big { width: 6.5em; height: 6.5em; }
 .fin .fh img.dfoto { width: 1.15em; height: 1.15em; vertical-align: -0.18em; margin-right: 0.3em; }
 .nm img.dfoto { width: 1.2em; height: 1.2em; margin: 0 0.3em 0 0; vertical-align: -0.22em; border-width: 0.06em; }
 .intro .nm img.dfoto.big { vertical-align: baseline; }
+small.pc { font-size: 0.6em; color: #b7d3ff; font-weight: normal; }
+.fsub { text-align: center; color: #b7d3ff; font-size: 0.8em; letter-spacing: 0.15em; text-transform: uppercase; margin-top: 0.3em; }
 </style>
 </head>
 <body>
@@ -406,6 +408,18 @@ body.single .intro img.dfoto.big { width: 6.5em; height: 6.5em; }
       for (var k = 0; k < order.length; k++) r += '<td' + (order[k] === b.winner ? ' class="w"' : '') + '>' + f(P[order[k]]) + '</td>';
       return r + '</tr>';
     }
+    // Nach Spielende wechselt die Tabelle alle 12 s zwischen Statistik und „Aufnahmen nach Punktbereich“
+    var hasVs = false; for (i = 0; i < P.length; i++) if (P[i].vs && P[i].vs.length) hasVs = true;
+    if (hasVs && finPhase() === 1) {
+      h += row('Aufnahmen', function (p) { return (p.vs || []).length; });
+      for (var bi = 0; bi < BANDS.length; bi++) (function (B) {
+        h += row(B[0] + '–' + B[1], function (p) {
+          var vs = p.vs || [], c = 0; for (var k = 0; k < vs.length; k++) if (vs[k] >= B[0] && vs[k] <= B[1]) c++;
+          return c + (vs.length ? ' <small class="pc">' + Math.round(c / vs.length * 100) + ' %</small>' : '');
+        });
+      })(BANDS[bi]);
+      return h + '</table><div class="fsub">Aufnahmen nach Punktbereich</div></div></div>';
+    }
     h += row('Legs', function (p) { return p.legs; });
     h += row('&Oslash; 3 Darts', function (p) { return avg(p); });
     h += row('First 9', function (p) { return p.f9n ? num1(p.f9s / p.f9n) : '–'; });
@@ -413,9 +427,13 @@ body.single .intro img.dfoto.big { width: 6.5em; height: 6.5em; }
     h += row('180er', function (p) { return p.c180 || 0; });
     h += row('High Finish', function (p) { return p.hf || '–'; });
     h += row('Bestes Leg', function (p) { return p.bl ? p.bl + ' Darts' : '–'; });
+    if (b.dq) h += row('Checkout-Quote', function (p) { return p.dd ? (p.dco || 0) + '/' + p.dd + ' <small class="pc">' + Math.round((p.dco || 0) / p.dd * 100) + ' %</small>' : '–'; });
     h += row('Darts gesamt', function (p) { return p.darts || '–'; });
     return h + '</table></div></div>';
   }
+  var BANDS = [[0, 40], [41, 60], [61, 80], [81, 100], [101, 140], [141, 180]];
+  function finPhase() { return Math.floor(new Date().getTime() / 12000) % 2; }
+  var lastFinPhase = finPhase();
   function cell(t, v) { return '<td><small>' + t + '</small><b>' + v + '</b></td>'; }
   function monitorHTML(n, b) {
     var P = b.players, np = P.length;
@@ -573,6 +591,8 @@ body.single .intro img.dfoto.big { width: 6.5em; height: 6.5em; }
     var now = new Date().getTime(), redraw = false;
     for (var n in bannerUntil) if (bannerUntil[n] && bannerUntil[n] <= now) { bannerUntil[n] = 0; redraw = true; }
     for (var n2 in intro) if (intro[n2] && intro[n2] <= now) { intro[n2] = 0; redraw = true; }
+    var fp = finPhase();
+    if (fp !== lastFinPhase) { lastFinPhase = fp; for (var n3 in (state && state.boards) || {}) if (state.boards[n3] && state.boards[n3].status === 'done') redraw = true; }
     if (redraw) render();
   }, 1000);
   setInterval(clock, 15000);

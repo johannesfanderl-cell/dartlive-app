@@ -32,6 +32,10 @@ function isoWeek(d) {
   const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() || 7) + 1);
   return { key: y + '-KW' + ('0' + w).slice(-2), y: y, w: w, mon: mon, sun: new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6) };
 }
+// Punktbereiche der Scoring-Analyse (volle Aufnahmen ohne Checkout und ohne Überworfen)
+const BANDS = [[0, 40], [41, 60], [61, 80], [81, 100], [101, 140], [141, 180]];
+function bandIdx(v) { for (let i = 0; i < BANDS.length; i++) if (v >= BANDS[i][0] && v <= BANDS[i][1]) return i; return -1; }
+function pct(a, b) { return b > 0 ? { v: r1(a / b * 100), s: 'f1' } : null; }
 const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 
 function H(list) { return list.map(function (t) { return { v: t, s: 'h' }; }); }
@@ -63,7 +67,7 @@ function build(data) {
     single.forEach(function (r) {
       const per = fn(r.d), id = r.k + '|' + per.key;
       let e = g[id];
-      if (!e) { e = g[id] = { k: r.k, per: per, n: 0, won: 0, sum: 0, darts: 0, f9s: 0, f9n: 0, c100: 0, c140: 0, c180: 0, hf: 0, bl: 0, legs: 0 }; order.push(id); }
+      if (!e) { e = g[id] = { k: r.k, per: per, n: 0, won: 0, sum: 0, darts: 0, f9s: 0, f9n: 0, c100: 0, c140: 0, c180: 0, hf: 0, bl: 0, legs: 0, dd: 0, dco: 0 }; order.push(id); }
       add(e, r);
     });
     return order.map(function (id) { return g[id]; }).sort(function (a, b) { return a.per.sort < b.per.sort ? -1 : (a.per.sort > b.per.sort ? 1 : disp[a.k].localeCompare(disp[b.k], 'de')); });
@@ -74,6 +78,7 @@ function build(data) {
     e.c100 += p.c100 || 0; e.c140 += p.c140 || 0; e.c180 += p.c180 || 0; e.legs += p.legs || 0;
     if ((p.hf || 0) > e.hf) e.hf = p.hf;
     if (p.bl && (!e.bl || p.bl < e.bl)) e.bl = p.bl;
+    if (p.dq) { e.dd = (e.dd || 0) + (p.dd || 0); e.dco = (e.dco || 0) + (p.dco || 0); }
   }
   function f9(e) { return e.f9n > 0 ? r1(e.f9s / e.f9n) : null; }
 
@@ -81,53 +86,116 @@ function build(data) {
 
   // 1) Übersicht je Spieler
   const tot = {};
-  single.forEach(function (r) { const e = tot[r.k] || (tot[r.k] = { n: 0, won: 0, sum: 0, darts: 0, f9s: 0, f9n: 0, c100: 0, c140: 0, c180: 0, hf: 0, bl: 0, legs: 0, first: r.d, last: r.d }); add(e, r); e.last = r.d; });
+  single.forEach(function (r) { const e = tot[r.k] || (tot[r.k] = { n: 0, won: 0, sum: 0, darts: 0, f9s: 0, f9n: 0, c100: 0, c140: 0, c180: 0, hf: 0, bl: 0, legs: 0, dd: 0, dco: 0, first: r.d, last: r.d }); add(e, r); e.last = r.d; });
   const tcount = {};
   results.forEach(function (r) { const k = key(r.name); if (k && !isGuest(r.name)) tcount[k] = (tcount[k] || 0) + 1; });
   const allK = Object.keys(disp).filter(function (k) { return tot[k] || tcount[k]; }).sort(function (a, b) {
     const x = tot[a] ? avg(tot[a].sum, tot[a].darts) : -1, y = tot[b] ? avg(tot[b].sum, tot[b].darts) : -1;
     return (y || 0) - (x || 0) || disp[a].localeCompare(disp[b], 'de');
   });
-  const ov = [H(['Spieler', 'Vorname', 'Nachname', 'Spiele', 'Siege', 'Sieg-%', 'Legs gewonnen', 'Darts', '3-Dart-Ø', 'First 9 Ø', '100+', '140+', '180', 'High Finish', 'Bestes Leg (Darts)', 'Trainingsspiele', 'Erstes Spiel', 'Letztes Spiel'])];
+  const ov = [H(['Spieler', 'Vorname', 'Nachname', 'X-01-Spiele', 'Siege', 'Niederlagen', 'Sieg-%', 'Niederlagen-%', 'Legs gewonnen', 'Darts', '3-Dart-Ø', 'First 9 Ø', '100+', '140+', '180', 'High Finish', 'Bestes Leg (Darts)',
+    'Darts aufs Doppel', 'Checkouts (erfasst)', 'Checkout-Quote %', 'Trainingsspiele', 'Spiele gesamt (Training + X-01)', 'Erstes Spiel', 'Letztes Spiel'])];
   allK.forEach(function (k) {
     const e = tot[k];
     const pp = full[k] || {};
-    ov.push([{ v: disp[k], s: 'b' }, pp.first || null, pp.last || null, e ? e.n : 0, e ? e.won : 0, e && e.n ? { v: r1(e.won / e.n * 100), s: 'f1' } : null, e ? e.legs : 0, e ? e.darts : 0,
+    ov.push([{ v: disp[k], s: 'b' }, pp.first || null, pp.last || null, e ? e.n : 0, e ? e.won : 0, e ? e.n - e.won : 0, e ? pct(e.won, e.n) : null, e ? pct(e.n - e.won, e.n) : null, e ? e.legs : 0, e ? e.darts : 0,
       e ? { v: avg(e.sum, e.darts), s: 'f1' } : null, e ? { v: f9(e), s: 'f1' } : null, e ? e.c100 : 0, e ? e.c140 : 0, e ? e.c180 : 0, e && e.hf ? e.hf : null, e && e.bl ? e.bl : null,
-      tcount[k] || 0, e ? { v: dayStart(e.first), s: 'd' } : null, e ? { v: dayStart(e.last), s: 'd' } : null]);
+      e && e.dd ? e.dd : null, e && e.dd ? e.dco : null, e ? pct(e.dco, e.dd) : null,
+      tcount[k] || 0, (tcount[k] || 0) + (e ? e.n : 0), e ? { v: dayStart(e.first), s: 'd' } : null, e ? { v: dayStart(e.last), s: 'd' } : null]);
   });
-  sheets.push({ name: 'Übersicht', cols: [22, 14, 16, 8, 8, 8, 14, 9, 10, 10, 7, 7, 7, 11, 17, 15, 14, 14], rows: ov });
+  sheets.push({ name: 'Übersicht', cols: [22, 14, 16, 11, 8, 12, 8, 14, 14, 9, 10, 10, 7, 7, 7, 11, 17, 17, 18, 17, 15, 28, 14, 14], rows: ov });
 
   // 2–4) Average pro Tag, Woche, Monat
   function perSheet(name, label, fn, extra) {
-    const rs = [H(['Spieler', label].concat(extra.head).concat(['Spiele', 'Siege', 'Darts', 'Punkte', '3-Dart-Ø', 'First 9 Ø', '100+', '140+', '180', 'High Finish', 'Bestes Leg']))];
+    const rs = [H(['Spieler', label].concat(extra.head).concat(['Spiele', 'Siege', 'Niederlagen', 'Darts', 'Punkte', '3-Dart-Ø', 'First 9 Ø', '100+', '140+', '180', 'High Finish', 'Bestes Leg', 'Checkout-Quote %']))];
     group(fn).forEach(function (e) {
-      rs.push([disp[e.k], e.per.cell].concat(extra.cells(e.per)).concat([e.n, e.won, e.darts, e.sum, { v: avg(e.sum, e.darts), s: 'f1' }, { v: f9(e), s: 'f1' }, e.c100, e.c140, e.c180, e.hf || null, e.bl || null]));
+      rs.push([disp[e.k], e.per.cell].concat(extra.cells(e.per)).concat([e.n, e.won, e.n - e.won, e.darts, e.sum, { v: avg(e.sum, e.darts), s: 'f1' }, { v: f9(e), s: 'f1' }, e.c100, e.c140, e.c180, e.hf || null, e.bl || null, pct(e.dco, e.dd)]));
     });
-    sheets.push({ name: name, cols: [22, 14].concat(extra.head.map(function () { return 12; })).concat([8, 8, 8, 9, 10, 10, 7, 7, 7, 11, 11]), rows: rs });
+    sheets.push({ name: name, cols: [22, 14].concat(extra.head.map(function () { return 12; })).concat([8, 8, 12, 8, 9, 10, 10, 7, 7, 7, 11, 11, 17]), rows: rs });
   }
   perSheet('Ø pro Tag', 'Datum', function (d) { return { key: dayKey(d), sort: dayKey(d), cell: { v: dayStart(d), s: 'd' } }; }, { head: [], cells: function () { return []; } });
   perSheet('Ø pro Woche', 'Woche', function (d) { const w = isoWeek(d); return { key: w.key, sort: w.key, cell: 'KW ' + w.w + ' / ' + w.y, mon: w.mon, sun: w.sun }; },
     { head: ['Von', 'Bis'], cells: function (p) { return [{ v: p.mon, s: 'd' }, { v: p.sun, s: 'd' }]; } });
   perSheet('Ø pro Monat', 'Monat', function (d) { const k = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); return { key: k, sort: k, cell: MON[d.getMonth()] + ' ' + d.getFullYear() }; }, { head: [], cells: function () { return []; } });
+  perSheet('Ø pro Jahr', 'Jahr', function (d) { const k = String(d.getFullYear()); return { key: k, sort: k, cell: d.getFullYear() }; }, { head: [], cells: function () { return []; } });
 
   // 5) Alle Spiele am Tablet
-  const sp = [H(['Datum', 'Scheibe', 'Art', 'Modus', 'Spieler', 'Gegner', 'Legs', 'Legs Gegner', 'Gewonnen', 'Darts', 'Punkte', '3-Dart-Ø', 'First 9 Ø', '100+', '140+', '180', 'High Finish', 'Bestes Leg', 'Turnierrunde'])];
+  function modeOf(m) { return (m.start || '') + (m.doubleOut === false ? ' SO' : ' DO') + (m.legsToWin ? ' · FT' + m.legsToWin : ''); }
+  function dateCols(d) { const w = isoWeek(d); return [w.w, MON[d.getMonth()], d.getFullYear()]; }
+  const sp = [H(['Datum', 'KW', 'Monat', 'Jahr', 'Scheibe', 'Art', 'Modus', 'Spieler', 'Gegner', 'Legs', 'Legs Gegner', 'Gewonnen', 'Darts', 'Punkte', '3-Dart-Ø', 'First 9 Ø', '100+', '140+', '180', 'High Finish', 'Bestes Leg', 'Darts aufs Doppel', 'Checkouts', 'Checkout-Quote %', 'Turnierrunde'])];
   rows.forEach(function (r) {
     const m = r.m, p = r.p;
-    sp.push([{ v: r.d, s: 'd' }, m.board || null, r.kind, (m.start || '') + (m.doubleOut === false ? ' SO' : ' DO') + (m.legsToWin ? ' · FT' + m.legsToWin : ''), r.name, r.opp,
+    sp.push([{ v: r.d, s: 'd' }].concat(dateCols(r.d)).concat([m.board || null, r.kind, modeOf(m), r.name, r.opp,
       p.legs || 0, r.o.legs || 0, r.won ? 'Ja' : 'Nein', p.darts || 0, p.sum || 0, { v: avg(p.sum || 0, p.darts || 0), s: 'f1' }, { v: p.f9n ? r1(p.f9s / p.f9n) : null, s: 'f1' },
-      p.c100 || 0, p.c140 || 0, p.c180 || 0, p.hf || null, p.bl || null, m.tlabel || null]);
+      p.c100 || 0, p.c140 || 0, p.c180 || 0, p.hf || null, p.bl || null, p.dq ? p.dd || 0 : null, p.dq ? p.dco || 0 : null, p.dq ? pct(p.dco || 0, p.dd || 0) : null, m.tlabel || null]));
   });
-  sheets.push({ name: 'Spiele', cols: [17, 8, 12, 15, 20, 20, 6, 11, 10, 7, 8, 9, 10, 6, 6, 6, 11, 11, 20], rows: sp });
+  sheets.push({ name: 'Spiele', cols: [17, 6, 11, 7, 8, 12, 15, 20, 20, 6, 11, 10, 7, 8, 9, 10, 6, 6, 6, 11, 11, 17, 10, 17, 20], rows: sp });
+
+  // X-01-Spiele je Variante (Startpunkte, Double/Single Out, First to, Art)
+  const xv = {};
+  single.forEach(function (r) {
+    const id = r.k + '|' + r.m.start + '|' + (r.m.doubleOut === false ? 'SO' : 'DO') + '|' + (r.m.legsToWin || '') + '|' + r.kind;
+    const e = xv[id] || (xv[id] = { k: r.k, start: r.m.start, out: r.m.doubleOut === false ? 'Single Out' : 'Double Out', ft: r.m.legsToWin || null, kind: r.kind, n: 0, won: 0, sum: 0, darts: 0 });
+    e.n++; if (r.won) e.won++; e.sum += r.p.sum || 0; e.darts += r.p.darts || 0;
+  });
+  const xvl = [H(['Spieler', 'Startpunkte', 'Out', 'First to (Legs)', 'Art', 'Anzahl', 'Siege', 'Niederlagen', 'Sieg-%', '3-Dart-Ø'])];
+  Object.keys(xv).map(function (id) { return xv[id]; }).sort(function (a, b) { return disp[a.k].localeCompare(disp[b.k], 'de') || (a.start - b.start) || ((a.ft || 0) - (b.ft || 0)); }).forEach(function (e) {
+    xvl.push([disp[e.k], e.start || null, e.out, e.ft, e.kind, e.n, e.won, e.n - e.won, pct(e.won, e.n), { v: avg(e.sum, e.darts), s: 'f1' }]);
+  });
+  sheets.push({ name: 'X-01 je Variante', cols: [22, 12, 12, 15, 14, 8, 8, 12, 8, 10], rows: xvl });
+
+  // Beste Legs: Darts je gewonnenem Leg, Top 10 je Spieler (ältere Spiele: nur das beste Leg des Spiels)
+  const legs = {};
+  single.forEach(function (r) {
+    const list = Array.isArray(r.p.lg) && r.p.lg.length ? r.p.lg : (r.p.bl ? [r.p.bl] : []);
+    list.forEach(function (n) { (legs[r.k] = legs[r.k] || []).push({ n: n, d: r.d, opp: r.opp, mode: modeOf(r.m) }); });
+  });
+  const bl = [H(['Spieler', 'Platz', 'Darts', 'Datum', 'Gegner', 'Modus'])];
+  Object.keys(legs).sort(function (a, b) { return disp[a].localeCompare(disp[b], 'de'); }).forEach(function (k) {
+    legs[k].sort(function (a, b) { return a.n - b.n || (a.d - b.d); }).slice(0, 10).forEach(function (x, i) { bl.push([disp[k], i + 1, x.n, { v: dayStart(x.d), s: 'd' }, x.opp, x.mode]); });
+  });
+  sheets.push({ name: 'Beste Legs (Top 10)', cols: [22, 7, 7, 12, 20, 15], rows: bl });
+
+  // Scoring-Analyse: volle Aufnahmen nach Punktbereich (Anzahl und %)
+  const sc = {};
+  single.forEach(function (r) {
+    if (!Array.isArray(r.p.vs)) return;
+    const e = sc[r.k] || (sc[r.k] = { n: 0, b: [0, 0, 0, 0, 0, 0] });
+    r.p.vs.forEach(function (v) { const i = bandIdx(v); if (i >= 0) { e.b[i]++; e.n++; } });
+  });
+  const sch = ['Spieler', 'Aufnahmen'];
+  BANDS.forEach(function (b) { sch.push(b[0] + '–' + b[1]); sch.push(b[0] + '–' + b[1] + ' %'); });
+  const scl = [H(sch)];
+  Object.keys(sc).sort(function (a, b) { return disp[a].localeCompare(disp[b], 'de'); }).forEach(function (k) {
+    const e = sc[k], row = [disp[k], e.n];
+    e.b.forEach(function (c) { row.push(c); row.push(pct(c, e.n)); });
+    scl.push(row);
+  });
+  sheets.push({ name: 'Scoring-Analyse', cols: [22, 11, 8, 9, 8, 9, 8, 9, 9, 10, 10, 11, 10, 11], rows: scl });
+
+  // Doppelquote je Doppel (1–20 und Bull)
+  const dq = {};
+  single.forEach(function (r) {
+    if (!r.p.dq || !r.p.db) return;
+    Object.keys(r.p.db).forEach(function (d) {
+      const x = r.p.db[d], id = r.k + '|' + d, e = dq[id] || (dq[id] = { k: r.k, d: +d, att: 0, hit: 0 });
+      e.att += x[0] || 0; e.hit += x[1] || 0;
+    });
+  });
+  const dql = [H(['Spieler', 'Doppel', 'Darts aufs Doppel', 'Treffer', 'Trefferquote %'])];
+  Object.keys(dq).map(function (id) { return dq[id]; }).sort(function (a, b) { return disp[a.k].localeCompare(disp[b.k], 'de') || a.d - b.d; }).forEach(function (e) {
+    dql.push([disp[e.k], e.d === 25 ? 'Bull' : 'D' + e.d, e.att, e.hit, pct(e.hit, e.att)]);
+  });
+  sheets.push({ name: 'Doppelquote', cols: [22, 9, 17, 9, 15], rows: dql });
 
   // 6) Training: jedes Ergebnis
-  const tr = [H(['Datum', 'Spieler', 'Spiel', 'Variante', 'Ergebnis', 'Details', 'Wochen-Challenge', 'Training des Tages'])];
+  const tr = [H(['Datum', 'KW', 'Monat', 'Jahr', 'Spieler', 'Spiel', 'Variante', 'Ergebnis', 'Details', 'Wochen-Challenge', 'Training des Tages'])];
   results.forEach(function (r) {
     key(r.name);
-    tr.push([{ v: new Date(r.date), s: 'd' }, r.name, gameName(r.game), r.variant || null, r.score, r.detail || null, r.ch || null, r.plan || null]);
+    const d = new Date(r.date);
+    tr.push([{ v: d, s: 'd' }].concat(dateCols(d)).concat([r.name, gameName(r.game), r.variant || null, r.score, r.detail || null, r.ch || null, r.plan || null]));
   });
-  sheets.push({ name: 'Training', cols: [17, 20, 22, 26, 10, 45, 16, 17], rows: tr });
+  sheets.push({ name: 'Training', cols: [17, 6, 11, 7, 20, 22, 26, 10, 45, 16, 17], rows: tr });
 
   // 7) Training je Spieler und Spiel: Anzahl, Bestwert, Durchschnitt, Ø im laufenden Monat
   const tg = {}, now = new Date(), mk = now.getFullYear() * 12 + now.getMonth();
@@ -166,6 +234,11 @@ function build(data) {
     ['3-Dart-Ø', 'Punkte ÷ Darts × 3 – nur Spiele, die am Tablet gezählt wurden (freie Spiele, Turnier, Liga). Doppel und Gäste (Gast 1–4) zählen nicht zum Spieler-Average.'],
     ['First 9 Ø', 'Durchschnitt der ersten drei Aufnahmen je Leg (pro Aufnahme = 3 Darts).'],
     ['Woche', 'Kalenderwoche nach ISO (Montag bis Sonntag).'],
+    ['Checkout-Quote', 'Checkouts ÷ Darts aufs Doppel. Wird erfasst, wenn am Tablet „Doppelquote: Erfassen“ eingestellt ist (ab dem Update vom 30.12.2026). Das Tablet fragt nach Aufnahmen, bei denen ein Doppel möglich war, wie viele Darts aufs Doppel gingen.'],
+    ['Doppelquote', 'Je Doppel: Darts, die geworfen wurden, während man direkt auf diesem Doppel stand (z. B. Rest 32 = D16, Rest 50 = Bull), und Treffer = Checkouts mit diesem Doppel.'],
+    ['Scoring-Analyse', 'Alle vollen Aufnahmen (3 Darts) nach Punktbereich – ohne die Checkout-Aufnahme und ohne Überworfen. Erfasst ab dem Update vom 30.12.2026.'],
+    ['Beste Legs', 'Darts je gewonnenem Leg, die 10 besten je Spieler. Bei Spielen vor dem 30.12.2026 ist nur das beste Leg des Spiels bekannt.'],
+    ['X-01 je Variante', 'Anzahl der Spiele je Startpunkte (170/301/501), Double/Single Out, First to und Art (frei, Turnier, Liga).'],
     ['Training', 'Alle gespeicherten Trainingsergebnisse. Die Einheit hängt vom Spiel ab (Punkte, Darts, Treffer …).'],
     ['Filtern', 'In jeder Tabelle ist ein Filter in der Kopfzeile eingerichtet, z. B. nach Spieler.']
   ] });

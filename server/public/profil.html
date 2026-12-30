@@ -159,6 +159,8 @@ img.dfoto { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; ve
       S.sum += p.sum; S.darts += d; S.c180 += p.c180; S.c140 += p.c140; S.c100 += p.c100; S.f9s += p.f9s || 0; S.f9n += p.f9n || 0;
       if (p.hf > S.hf) S.hf = p.hf; if (p.bl && (!S.bl || p.bl < S.bl)) S.bl = p.bl;
       var av = d ? p.sum / d * 3 : 0; if (av > S.best) S.best = av;
+      if (p.dq) { S.dd = (S.dd || 0) + (p.dd || 0); S.dco = (S.dco || 0) + (p.dco || 0); }
+      if (p.vs) { S.vs = (S.vs || []).concat(p.vs); }
       per.push(av); lab.push(dstr(m.date));
     });
     var tr = results.filter(function (r) { return same(r.name, player) && inYear(r.date); });
@@ -168,7 +170,8 @@ img.dfoto { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; ve
 
     h += '<div class="tiles">' +
       tile('Trainingstage', me ? me.n : 0, me ? 'Platz ' + rank + ' im Verein · zuletzt ' + dstr(me.last) : 'noch keine') +
-      tile('X01-Spiele', S.games, S.games ? S.wins + ' Siege · ' + Math.round(S.wins / S.games * 100) + ' %' : '') +
+      tile('X01-Spiele', S.games, S.games ? S.wins + ' Siege · ' + (S.games - S.wins) + ' Niederlagen · ' + Math.round(S.wins / S.games * 100) + ' %' : '') +
+      tile('Checkout-Quote', S.dd ? Math.round(S.dco / S.dd * 100) + ' %' : '–', S.dd ? S.dco + ' Checks bei ' + S.dd + ' Darts aufs Doppel' : 'ab den neuen Spielen') +
       tile('Ø 3 Darts', f1(S.darts ? S.sum / S.darts * 3 : null), S.best ? 'bestes Spiel ' + f1(S.best) : '') +
       tile('First 9', f1(S.f9n ? S.f9s / S.f9n : null), S.f9n ? 'Ø der ersten 9 Darts' : 'ab den neuen Spielen') +
       tile('180er', S.c180, '140+: ' + S.c140 + ' · 100+: ' + S.c100) +
@@ -176,6 +179,15 @@ img.dfoto { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; ve
       tile('Trainings', tr.length, 'gespielte Trainingsspiele') +
       tile('Wochen-Challenge', Object.keys(chT).length, chW ? '🏆 ' + chW + '× Wochensieger' : 'Teilnahmen') + '</div>';
 
+    if (S.vs && S.vs.length) {
+      var BD = [[0, 40], [41, 60], [61, 80], [81, 100], [101, 140], [141, 180]], nv = S.vs.length, mx = 0, cs = [];
+      for (var bi = 0; bi < BD.length; bi++) { var c = 0; for (var vi = 0; vi < nv; vi++) if (S.vs[vi] >= BD[bi][0] && S.vs[vi] <= BD[bi][1]) c++; cs.push(c); if (c > mx) mx = c; }
+      h += '<h3>Aufnahmen nach Punktbereich (X01)</h3><div class="card">';
+      for (bi = 0; bi < BD.length; bi++) h += '<div style="display:flex;align-items:center;margin:.25rem 0"><span style="width:5.5rem;color:#b7d3ff">' + BD[bi][0] + '–' + BD[bi][1] + '</span>' +
+        '<span style="flex:1;background:#0b2d6b;border-radius:.3rem;height:1rem;margin:0 .6rem"><span style="display:block;height:100%;border-radius:.3rem;background:#c9a227;width:' + (mx ? Math.round(cs[bi] / mx * 100) : 0) + '%"></span></span>' +
+        '<b style="width:6.5rem;text-align:right">' + cs[bi] + ' <small style="color:#b7d3ff;font-weight:normal">(' + Math.round(cs[bi] / nv * 100) + ' %)</small></b></div>';
+      h += '<p class="note">' + nv + ' volle Aufnahmen ohne Checkout und ohne Überworfen.</p></div>';
+    }
     h += '<h3>Average-Verlauf (X01)</h3><div class="card">' + (per.length ? lineChart(per, lab) : '<p class="note">Noch keine X01-Spiele in dieser Auswahl.</p>') + '</div>';
 
     // Training je Spiel/Variante
