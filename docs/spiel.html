@@ -471,6 +471,30 @@ input { font-family: inherit; }
     else say('Game shot! Leg an ' + p.name + '. ' + board.players[board.turn].name + ' beginnt.');
   }
 
+  // Startspieler ändern – nur solange im aktuellen Leg noch niemand geworfen hat
+  function chooseStarter() {
+    var fresh = true, i;
+    for (i = 0; i < board.players.length; i++) if (board.players[i].lv || board.players[i].ld) fresh = false;
+    if (!fresh) {
+      dialog('Startspieler wechseln', 'In diesem Leg wurde schon geworfen. Den Startspieler kann man nur vor dem ersten Wurf eines Legs ändern – bei Bedarf erst mit „Rückgängig“ alle Würfe des Legs zurücknehmen.', [{ label: 'OK', sec: true }]);
+      return;
+    }
+    var btns = [];
+    for (i = 0; i < board.players.length; i++) (function (k) {
+      btns.push({ label: board.players[k].name + ' beginnt' + (board.turn === k ? ' ✓' : ''), fn: function () {
+        if (board.turn === k) return;
+        pushUndo();
+        board.turn = k; board.legStarter = k;
+        flash(board.players[k].name + ' beginnt');
+        typed = ''; msg = '';
+        save(); render();
+        say(board.players[k].name + ' beginnt.');
+      } });
+    })(i);
+    btns.push({ label: 'Abbrechen', sec: true });
+    dialog('Startspieler wechseln', 'Leg ' + board.leg + ' – wer wirft zuerst?', btns);
+  }
+
   function doUndo() {
     if (!undo.length) { toast('Nichts zum Rückgängigmachen'); return; }
     board = JSON.parse(undo.pop());
@@ -719,6 +743,7 @@ input { font-family: inherit; }
     else if (a === 'undo') doUndo();
     else if (a === 'menu') {
       dialog('Menü', board.players.map(function (x) { return x.name; }).join(' gegen '), [
+        { label: 'Startspieler wechseln', fn: chooseStarter },
         { label: 'Spiel abbrechen', fn: function () {
           dialog('Wirklich abbrechen?', 'Das laufende Spiel wird beendet und nicht gewertet.', [
             { label: 'Ja, abbrechen', fn: function () { board = { status: 'idle', tmatch: board.tmatch, vliga: board.vliga }; undo = []; save(); render(); } },
