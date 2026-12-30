@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="/local.js"></script>
+<script src="/foto.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <title>Vereinsmeister – Dart Live</title>
@@ -46,6 +47,14 @@ body.tv .hon { flex: 0 0 32.5%; font-size: 1em; padding: 0.5em 0.7em; } body.tv 
 body.tv h3 { font-size: 0.9em; margin: 0.8em 0 0.3em; } body.tv .hon .nt { font-size: 0.8em; } body.tv table.rk td { padding: 0.25em 0.3em; } body.tv .card { padding: 0.4em 0.7em; } body.tv .ed, body.tv .tools { display: none; }
 body.tv .yr { margin: 0.6em 0 0.3em; } body.tv .yr b { font-size: 2em; }
 body.tv .hon .w1 { font-size: 1.8em; margin: 0.15em 0 0.25em; } body.tv .hon .w { font-size: 1.1em; } body.tv .hon .ti, body.tv .hon .bs { font-size: 0.85em; }
+/* Spielerfotos (ohne Foto: Anfangsbuchstabe) */
+.av { display: inline-block; vertical-align: middle; border-radius: 50%; border: 2px solid #c9a227; background: #1f56b8; width: 1.6em; height: 1.6em; line-height: 1.6em; margin-right: 0.35em; overflow: hidden; }
+img.av { object-fit: cover; }
+span.dini.av { text-align: center; color: #ffd34d; font-weight: bold; } span.dini.av span { font-size: 0.8em; vertical-align: top; }
+.hon .w1 .av { width: 2.3em; height: 2.3em; line-height: 2.3em; border-width: 3px; margin-left: 0.15em; }
+.hon .w .av { width: 1.5em; height: 1.5em; line-height: 1.5em; margin: -0.15em 0.35em 0 0; }
+.hon .bs .av { width: 1.5em; height: 1.5em; line-height: 1.5em; margin: 0 0.3em 0 0.2em; border-width: 1px; }
+table.rk .av { width: 1.6em; height: 1.6em; line-height: 1.6em; }
 </style>
 </head>
 <body>
@@ -66,7 +75,12 @@ body.tv .hon .w1 { font-size: 1.8em; margin: 0.15em 0 0.25em; } body.tv .hon .w 
     r.onreadystatechange = function () { if (r.readyState !== 4) return; var d = null; try { d = JSON.parse(r.responseText); } catch (e) {} cb(r.status >= 200 && r.status < 300 ? null : ((d && d.error) || 'Keine Verbindung zum Server'), d); };
     if (body) { r.setRequestHeader('Content-Type', 'application/json'); r.send(JSON.stringify(body)); } else r.send();
   }
-  function load() { req('GET', '/api/x/ehrentafel', null, function (e, d) { if (!e && d) { D = d; if (!D.items) D.items = []; } render(); }); }
+  function load() {
+    req('GET', '/api/x/ehrentafel', null, function (e, d) { if (!e && d) { D = d; if (!D.items) D.items = []; } render(); });
+    // Fotos der Spieler (Spielerliste und Fotos kommen aus dem Spielstand)
+    if (window.DartFoto) req('GET', '/api/state', null, function (e, st) { if (!e && st) DartFoto.sync(st, render); });
+  }
+  function av(n) { return window.DartFoto && n ? DartFoto.av(n, 'av') : ''; }
   function act(body) {
     req('POST', '/api/x/ehrentafel', body, function (e) {
       if (e) { msg = e; render(); return; }
@@ -77,15 +91,15 @@ body.tv .hon .w1 { font-size: 1.8em; margin: 0.15em 0 0.25em; } body.tv .hon .w 
   function bestHTML(b) {
     if (!b) return '';
     var p = [];
-    if (b.avg) p.push('Bester &Oslash; <b>' + num1(b.avg) + '</b> ' + esc(b.avgBy));
-    if (b.hf) p.push('High Finish <b>' + b.hf + '</b> ' + esc(b.hfBy));
-    if (b.c180) p.push('180er <b>' + b.c180 + '×</b> ' + esc(b.c180By));
+    if (b.avg) p.push('Bester &Oslash; <b>' + num1(b.avg) + '</b> ' + av(b.avgBy) + esc(b.avgBy));
+    if (b.hf) p.push('High Finish <b>' + b.hf + '</b> ' + av(b.hfBy) + esc(b.hfBy));
+    if (b.c180) p.push('180er <b>' + b.c180 + '×</b> ' + av(b.c180By) + esc(b.c180By));
     return p.length ? '<div class="bs">' + p.join('<br>') + '</div>' : '';
   }
   function honHTML(it) {
-    var h = '<div class="hon"><div class="ti">' + esc(it.title) + '</div><div class="w1">&#127942; ' + esc(it.first) + '</div>';
-    if (it.second) h += '<div class="w"><span>&#129352;</span>' + esc(it.second) + '</div>';
-    if (it.third && it.third.length) h += '<div class="w"><span>&#129353;</span>' + it.third.map(esc).join(', ') + '</div>';
+    var h = '<div class="hon"><div class="ti">' + esc(it.title) + '</div><div class="w1">&#127942; ' + av(it.first) + esc(it.first) + '</div>';
+    if (it.second) h += '<div class="w"><span>&#129352;</span>' + av(it.second) + esc(it.second) + '</div>';
+    if (it.third && it.third.length) h += '<div class="w"><span>&#129353;</span>' + it.third.map(function (n) { return av(n) + esc(n); }).join(', ') + '</div>';
     h += bestHTML(it.best);
     if (it.note) h += '<div class="nt">' + esc(it.note) + '</div>';
     if (editMode) h += '<div class="ed"><button class="btn sec" data-edit="' + it.id + '">Bearbeiten</button><button class="btn warn" data-del="' + it.id + '">Löschen</button></div>';
@@ -98,7 +112,7 @@ body.tv .hon .w1 { font-size: 1.8em; margin: 0.15em 0 0.25em; } body.tv .hon .w 
     if (names.length < 2) return '';
     names.sort(function (a, b) { return c[b].n - c[a].n || a.localeCompare(b, 'de'); });
     var h = '<h3>Die meisten Titel</h3><div class="card"><table class="rk">';
-    names.slice(0, TV ? 5 : 10).forEach(function (n) { h += '<tr><td>' + esc(n) + ' <small style="color:#b7d3ff">(' + c[n].years.join(', ') + ')</small></td><td class="n">' + c[n].n + '×</td></tr>'; });
+    names.slice(0, TV ? 5 : 10).forEach(function (n) { h += '<tr><td>' + av(n) + esc(n) + ' <small style="color:#b7d3ff">(' + c[n].years.join(', ') + ')</small></td><td class="n">' + c[n].n + '×</td></tr>'; });
     return h + '</table></div>';
   }
 
