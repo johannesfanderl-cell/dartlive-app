@@ -137,6 +137,20 @@ body.single .tr .st { font-size: 1.2em; }
 .st.cur { font-weight: bold; opacity: 1; }
 .intro td { background: #10377f; }
 .intro .nm { font-size: 1.7em; margin-bottom: 0.3em; }
+table.vsi td.pl { padding: 0.3em 0.4em; }
+table.vsi td.vs { width: 2.6em; font-size: 2.2em; font-weight: 900; font-style: italic; color: #ffd84a; padding: 0; }
+table.vsi .nm { font-weight: bold; text-transform: uppercase; margin: 0.2em 0 0.1em 0; overflow: hidden; }
+table.vsi .st { color: #b7d3ff; }
+.vav, img.dfoto.vav { display: block; margin: 0 auto; width: 6.5em; height: 6.5em; border-radius: 50%; border: 0.18em solid #c9a227; background: #0b2d6b; vertical-align: top; }
+img.dfoto.vav { object-fit: cover; }
+table.vsi.tall td.vs { width: auto; font-size: 1.6em; padding: 0.1em 0; }
+table.vsi.tall .vav, table.vsi.tall img.dfoto.vav { width: 4.5em; height: 4.5em; line-height: 4.5em; }
+table.vsi.tall span.dini.vav span { font-size: 2.4em; }
+table.vsi.tall .nm { font-size: 1.5em; }
+span.dini.vav { background: #1f56b8; color: #ffd84a; font-weight: bold; text-align: center; line-height: 6.5em; }
+span.dini.vav span { font-size: 3.4em; line-height: 1; vertical-align: middle; }
+body.single table.vsi td.vs { width: 2.4em; font-size: 4.2em; }
+body.single .vav, body.single img.dfoto.vav { width: 7.5em; height: 7.5em; line-height: 7.5em; }
 .intro .st { font-size: 1.05em; opacity: 1; line-height: 1.5; }
 body.single .intro .nm { font-size: 3em; }
 body.single .intro .st { font-size: 1.6em; }
@@ -213,17 +227,34 @@ body.single .intro img.dfoto.big { width: 6.5em; height: 6.5em; }
     };
     r.open('GET', '/api/matches?_=' + new Date().getTime(), true); r.send();
   }
+  // Vorstellung vor der Partie: Foto (oder Anfangsbuchstabe) – VS – Foto, darunter Gruppenplatz und Average
+  function introInfo(name, b) {
+    var T = state && state.tournament, m = null, i;
+    if (!T || !b.tmatch || !T.matches) return '';
+    for (i = 0; i < T.matches.length; i++) if (T.matches[i].id === b.tmatch) { m = T.matches[i]; break; }
+    if (!m) return '';
+    if (m.phase === 'group' && m.group && state.standings && state.standings[m.group]) {
+      var tab = state.standings[m.group];
+      for (i = 0; i < tab.length; i++) if (tab[i].name === name) return tab[i].played ? i + 1 + '. Gruppe ' + m.group : 'Gruppe ' + m.group;
+      return 'Gruppe ' + m.group;
+    }
+    var ks = T.koSeeds || [];
+    for (i = 0; i < ks.length; i++) if (ks[i].name === name) return ks[i].group ? ks[i].rank + '. Gruppe ' + ks[i].group : (ks[i].seed ? 'Setzplatz ' + ks[i].seed : '');
+    return '';
+  }
   function introBlock(n, b) {
-    var h = '<table class="duo intro"><tr>';
+    var tall = !single && nBoards >= 3; // schmale Spalten: Spieler untereinander
+    var h = '<table class="duo intro vsi' + (tall ? ' tall' : '') + '"><tr>';
     for (var i = 0; i < 2; i++) {
-      var p = b.players[i], s = stats && stats[p.name.toLowerCase()];
-      h += '<td class="' + (i === 0 ? 'l' : 'r') + '"><div class="nm">' + (window.DartFoto ? DartFoto.img(p.name, 'big') : '') + esc(p.name) + '</div>' +
-        (s ? '<div class="st">&Oslash; ' + (s.darts ? (s.sum / s.darts * 3).toFixed(1).replace('.', ',') : '–') + '</div><div class="st">' + s.games + ' Spiele &middot; ' + s.wins + ' Siege</div>' +
-          '<div class="st">High Finish ' + (s.hf || '–') + (s.c180 ? ' &middot; ' + s.c180 + '&times; 180' : '') + '</div>' : '<div class="st">' + (stats ? 'erstes Spiel' : '&nbsp;') + '</div>') + '</td>';
+      var p = b.players[i], s = stats && stats[p.name.toLowerCase()], inf = introInfo(p.name, b);
+      var av = s && s.darts ? '&Oslash; ' + (s.sum / s.darts * 3).toFixed(1).replace('.', ',') : (stats ? 'erstes Spiel' : '');
+      if (i === 1) h += tall ? '</tr><tr><td class="vs">VS</td></tr><tr>' : '<td class="vs">VS</td>';
+      h += '<td class="pl">' + (window.DartFoto ? DartFoto.av(p.name, 'vav') : '') + '<div class="nm">' + esc(p.name) + '</div>' +
+        '<div class="st">' + (esc(inf) || '&nbsp;') + '</div><div class="st">' + (av || '&nbsp;') + '</div></td>';
     }
     return h + '</tr></table>';
   }
-  var base = 20;
+  var base = 20, nBoards = 1;
 
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   // 3-Dart-Average: Punkte / geworfene Darts × 3 (wie am Tablet; beim Checkout zählen nur die geworfenen Darts)
@@ -254,6 +285,7 @@ body.single .intro img.dfoto.big { width: 6.5em; height: 6.5em; }
   function sizes() {
     var w = window.innerWidth || document.documentElement.clientWidth;
     var h = window.innerHeight || document.documentElement.clientHeight;
+    nBoards = list.length;
     base = single ? Math.floor(Math.min(w / 34, h / 24)) : Math.floor(Math.min(w / list.length / 15.5, h / 26));
     if (base < 8) base = 8;
     document.body.style.fontSize = base + 'px';
@@ -450,6 +482,7 @@ body.single .intro img.dfoto.big { width: 6.5em; height: 6.5em; }
         var c = kids[k].className;
         if (/^pb/.test(c)) kids[k].style.height = Math.floor(rest / npb) + 'px';
         else if (/^idle/.test(c) || c === 'win' || c === 'crw' || c === 'fin' || (/duo/.test(c) && !/duo2/.test(c))) kids[k].style.height = rest + 'px';
+        if (/vsi/.test(c)) { var vf = 1; kids[k].style.fontSize = ''; while (kids[k].offsetHeight > rest + 1 && vf > 0.35) { vf -= 0.05; kids[k].style.fontSize = vf + 'em'; } }
       }
       var cw = el('crw' + list[j]);
       if (cw) {

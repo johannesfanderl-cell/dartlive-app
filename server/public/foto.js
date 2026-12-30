@@ -29,6 +29,14 @@
   };
   F.byPid = function (id) { return F.byId[id] || ''; };
   F.src = function (name) { return F.map[String(name == null ? '' : name).toLowerCase()] || ''; };
+  // Foto oder – ohne Foto – runder Platzhalter mit Anfangsbuchstaben (Gäste: „G“)
+  F.av = function (name, cls) {
+    var s = F.src(name);
+    if (s) return '<img class="dfoto' + (cls ? ' ' + cls : '') + '" src="' + s + '" alt="">';
+    var n = String(name == null ? '' : name).replace(/^\s+/, ''), c = /^gast \d+$/i.test(n) ? 'G' : n.charAt(0).toUpperCase();
+    c = c.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return '<span class="dini' + (cls ? ' ' + cls : '') + '"><span>' + (c || '?') + '</span></span>';
+  };
   F.img = function (name, cls) {
     var s = F.src(name);
     return s ? '<img class="dfoto' + (cls ? ' ' + cls : '') + '" src="' + s + '" alt="">' : '';

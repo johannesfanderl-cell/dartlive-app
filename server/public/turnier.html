@@ -397,6 +397,8 @@ tr.q td { background: rgba(140,196,255,.12); }
       (md === 'dko' ? ' · Spiele First to ' + T.cfg.koLegs + ' · Großes Finale First to ' + T.cfg.finalLegs + (T.cfg.reset ? ' · mit Entscheidungsspiel' : '') : '') +
       (md === 'gko' || md === 'ko' ? ' · K.-o. First to ' + T.cfg.koLegs + ' · Finale First to ' + T.cfg.finalLegs + (T.cfg.third ? ' · mit Spiel um Platz 3' : '') : '') + '</p>';
     h += '<h3>Fernseher</h3><p class="note">Turnier-Anzeige: <b>' + esc(location.host) + '/turnier-tv</b> · Live-Spielstände: ' + esc(location.host) + '/tv</p>';
+    if ((T.status === 'groups' || T.status === 'ko') && T.type !== 'league' && T.type !== 'blind' && md !== 'liga')
+      h += '<button class="btn sec" data-a="show">📺 Auslosung am Fernseher zeigen</button><p class="note">Zeigt die Auslosung ' + (T.status === 'groups' ? 'der Gruppen' : 'der K.-o.-Runde') + ' noch einmal Schritt für Schritt auf der Turnier-Anzeige (läuft beim Start der Gruppen und der K.-o.-Runde automatisch).</p>';
     h += '<h3>Turnier beenden</h3><button class="btn warn" data-a="delete">Turnier löschen</button><p class="note">Löscht Spielplan und Ergebnisse dieses Turniers. Beendete Turniere bleiben im <a href="/turnier-archiv" style="color:#8cc4ff">Turnier-Archiv</a> erhalten.</p></div>';
     return h;
   }
@@ -460,6 +462,7 @@ tr.q td { background: rgba(140,196,255,.12); }
     } else if (a === 'undo') act({ action: 'undo' }, 'Rückgängig gemacht');
     else if (a === 'draw') act({ action: 'draw' }, 'Neu ausgelost');
     else if (a === 'start') confirmDo('Turnier starten?', 'Danach lässt sich die Auslosung nicht mehr ändern. Die ersten Spiele werden sofort den Scheiben zugeteilt.', function () { act({ action: 'start' }, 'Turnier gestartet'); });
+    else if (a === 'show') act({ action: 'show' }, 'Auslosung läuft auf dem Fernseher');
     else if (a === 'delete') confirmDo('Turnier löschen?', 'Alle Spiele und Ergebnisse dieses Turniers gehen verloren.', function () { act({ action: 'delete' }, 'Turnier gelöscht'); });
   }, false);
 

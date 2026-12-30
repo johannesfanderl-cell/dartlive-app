@@ -64,6 +64,9 @@ function createCore(storage) {
   // Tabellen fürs Turnier mitschicken (berechnet, nicht gespeichert)
   function decorate() {
     const T = state.tournament;
+    drawWatch(T);
+    delete state.tdraw;
+    if (T && T.show && Date.now() - T.show.at < 30 * 60 * 1000) { try { state.tdraw = buildDraw(T); } catch (e) { /* Auslosung ist nur Anzeige */ } }
     delete state.leagueScore;
     delete state.blindTable;
     delete state.podium;
@@ -80,6 +83,61 @@ function createCore(storage) {
     const pod = TN.podium(T);
     if (pod) { state.podium = pod; state.tbest = tournamentBest(T); }
   }
+  /* ---------- Auslosung am Fernseher ----------
+     Beim Start der Gruppenphase und beim Erstellen der K.-o.-Runde wird T.show gesetzt; der Turnier-Fernseher
+     zeigt dann die Auslosung Schritt für Schritt (Zeitpunkt über state.now, damit Uhren nicht stimmen müssen). */
+  function drawWatch(T) {
+    if (!T || T.type === 'league' || T.type === 'blind' || (T.cfg && T.cfg.mode === 'liga')) return;
+    const prev = T.seenStatus;
+    if (prev === T.status) return;
+    if (prev !== undefined) {
+      if (T.status === 'groups' && prev === 'setup') T.show = { id: Date.now().toString(36), kind: 'groups', at: Date.now() };
+      else if (T.status === 'ko' && (prev === 'setup' || prev === 'groups')) T.show = { id: Date.now().toString(36), kind: 'ko', at: Date.now() };
+    }
+    T.seenStatus = T.status;
+  }
+  function playerAvgs() {
+    const per = {};
+    archive.forEach(function (a) {
+      if (a.doubles || !a.players) return;
+      a.players.forEach(function (p) {
+        const k = String(p.name || '').toLowerCase(), x = per[k] || (per[k] = { s: 0, d: 0 });
+        x.s += p.sum || 0; x.d += p.darts || (p.visits || 0) * 3;
+      });
+    });
+    return per;
+  }
+  function buildDraw(T) {
+    const per = playerAvgs();
+    const av = function (n) { const x = per[String(n || '').toLowerCase()]; return x && x.d >= 9 ? Math.round(x.s / x.d * 300) / 100 : null; };
+    const D = { id: T.show.id, kind: T.show.kind, at: T.show.at, name: T.name, steps: [] };
+    if (T.show.kind === 'groups') {
+      D.sub = 'Gruppenphase';
+      D.groups = T.groups.map(function (g) { return g.name; });
+      let max = 0; T.groups.forEach(function (g) { if (g.players.length > max) max = g.players.length; });
+      for (let r = 0; r < max; r++) T.groups.forEach(function (g) {
+        const p = g.players[r]; if (!p) return;
+        D.steps.push({ p: p, g: g.name, i: (T.seeds || []).indexOf(p) >= 0 ? 'Gesetzt' : '', avg: av(p) });
+      });
+      return D;
+    }
+    const size = T.cfg.koSize, ks = {};
+    (T.koSeeds || []).forEach(function (x) { ks[x.name] = x; });
+    const info = function (n) {
+      const x = ks[n]; if (!n) return '';
+      if (x && x.group) return x.rank + '. Gruppe ' + x.group;
+      return (T.seeds || []).indexOf(n) >= 0 ? 'Gesetzt' : '';
+    };
+    const r1 = T.matches.filter(function (m) { return (m.phase === 'ko' && m.koRound === size) || (m.phase === 'dko' && m.br === 'W' && m.rnd === 1); })
+      .sort(function (a, b) { return a.slot - b.slot; });
+    D.sub = r1.length ? (r1[0].phase === 'dko' ? 'Gewinnerrunde 1' : String(r1[0].label || '').replace(/ \d+$/, '')) : 'K.-o.-Runde';
+    r1.forEach(function (m) {
+      if (!m.p1 && !m.p2) return;
+      D.steps.push({ a: m.p1, b: m.p2, ia: info(m.p1), ib: info(m.p2), aa: av(m.p1), ab: av(m.p2), bye: !!m.bye });
+    });
+    return D;
+  }
+
   // Bestwerte eines beendeten Turniers für die Siegerehrung (aus den an den Tablets gespielten Spielen)
   function tournamentBest(T) {
     const ids = {}, per = {}, best = {};
@@ -111,6 +169,7 @@ function createCore(storage) {
 
   function changed() {
     state.v++;
+    state.now = Date.now();
     decorate();
     listeners.slice().forEach(function (fn) { try { fn(state); } catch (e) { /* egal */ } });
   }
@@ -195,7 +254,7 @@ function createCore(storage) {
   }
 
   function handle(method, p, body) {
-    if (method === 'GET' && (p === '/api/state' || p === '/api/wait')) return ok(state);
+    if (method === 'GET' && (p === '/api/state' || p === '/api/wait')) { state.now = Date.now(); return ok(state); }
 
     let m = p.match(/^\/api\/board\/([1-5])$/);
     if (m && (method === 'PUT' || method === 'POST')) {
@@ -249,6 +308,11 @@ function createCore(storage) {
             else if (q.action === 'schedule') TN.schedule(T, state.boards);
             else if (q.action === 'doubles') { TN.setDoubles(T, q.no, q.hp, q.gp); TN.schedule(T, state.boards); }
             else if (q.action === 'sub') { TN.substitute(T, q.team, q.slot, q.name, q.nr, q.fromNo); TN.schedule(T, state.boards); }
+            else if (q.action === 'show') {
+              if (T.status !== 'groups' && T.status !== 'ko') throw new Error('Die Auslosung kann erst nach dem Start gezeigt werden');
+              if (T.type === 'league' || T.type === 'blind' || T.cfg.mode === 'liga') throw new Error('Bei diesem Turnier gibt es keine Auslosung');
+              T.show = q.stop ? null : { id: Date.now().toString(36), kind: T.status === 'groups' ? 'groups' : 'ko', at: Date.now() };
+            }
             else if (q.action === 'notes') { T.notes = String(q.notes || '').slice(0, 2000); }
             else throw new Error('Unbekannte Aktion');
         }
@@ -394,7 +458,7 @@ function createCore(storage) {
   decorate();
   return {
     handle: handle,
-    state: function () { return state; },
+    state: function () { state.now = Date.now(); return state; },
     version: function () { return state.v; },
     onChange: function (fn) { listeners.push(fn); return function () { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); }; },
     reload: function () {

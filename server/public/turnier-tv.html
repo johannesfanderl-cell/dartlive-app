@@ -65,6 +65,46 @@ table.best b { display: block; font-size: 2.3em; color: #ffd34d; } table.best sp
 .empty { padding: 3em 1em; text-align: center; font-size: 1.6em; color: #b7d3ff; }
 img.dfoto { display: block; width: 3.4em; height: 3.4em; margin: 0 auto 0.2em auto; border-radius: 50%; object-fit: cover; border: 0.1em solid #c9a227; background: #0b2d6b; }
 .pod .p1 img.dfoto { width: 4.6em; height: 4.6em; }
+/* Auslosung (Schritt für Schritt) */
+.dw { padding: 0.5em 0.9em; }
+.dt { font-size: 1.55em; font-weight: bold; letter-spacing: 0.12em; color: #ffd34d; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+.dt span { font-size: 0.6em; letter-spacing: 0.02em; color: #b7d3ff; text-transform: none; font-weight: normal; margin-left: 0.8em; }
+.stg { margin-top: 0.4em; background: #10377f; border: 0.15em solid #c9a227; border-radius: 0.6em; }
+.stg table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.stg td { text-align: center; vertical-align: middle; padding: 0.35em 0.3em; }
+.stg .k { font-size: 0.85em; letter-spacing: 0.3em; color: #b7d3ff; text-transform: uppercase; padding-top: 0.5em; }
+.stg .nm { font-size: 2.3em; font-weight: bold; text-transform: uppercase; white-space: nowrap; overflow: hidden; margin-top: 0.1em; }
+.stg .in { font-size: 0.95em; color: #b7d3ff; margin-top: 0.15em; }
+.stg td.vs { width: 4em; font-size: 3.2em; font-weight: 900; font-style: italic; color: #ffd34d; }
+.stg .fl { font-size: 1.8em; color: #8fa9d8; font-style: italic; }
+.stg td.gr { width: 13em; }
+.stg .gb { display: inline-block; background: #c9a227; color: #071d47; font-weight: bold; font-size: 1.9em; padding: 0.15em 0.5em; border-radius: 0.3em; white-space: nowrap; }
+.stg .ar { font-size: 2.4em; color: #ffd34d; }
+.stg .done { font-size: 2.2em; font-weight: bold; color: #ffd34d; padding: 0.7em 0; }
+.pop { animation: pop 0.6s ease-out; -webkit-animation: pop 0.6s ease-out; }
+@keyframes pop { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: scale(1); } }
+@-webkit-keyframes pop { from { opacity: 0; -webkit-transform: scale(0.7); } to { opacity: 1; -webkit-transform: scale(1); } }
+.av { display: inline-block; vertical-align: middle; width: 1.6em; height: 1.6em; border-radius: 50%; border: 0.08em solid #c9a227; background: #1f56b8; }
+img.dfoto.av { display: inline-block; width: 1.6em; height: 1.6em; margin: 0; object-fit: cover; border-width: 0.08em; }
+span.dini.av { color: #ffd34d; font-weight: bold; text-align: center; line-height: 1.6em; }
+span.dini.av span { font-size: 0.75em; line-height: 1; vertical-align: middle; }
+.av.xl { width: 7em; height: 7em; line-height: 7em; border-width: 0.2em; display: block; margin: 0 auto; }
+img.dfoto.av.xl { display: block; width: 7em; height: 7em; margin: 0 auto; border-width: 0.2em; }
+span.dini.xl span { font-size: 3.6em; }
+table.dl { width: 100%; border-collapse: separate; border-spacing: 0.4em; table-layout: fixed; margin-top: 0.2em; }
+table.dl td.pr { background: #0b2d6b; border: 0.08em solid #3f6fbf; border-radius: 0.4em; padding: 0.25em 0.5em; font-size: 1.15em; font-weight: bold; white-space: nowrap; overflow: hidden; }
+table.dl td.pr.nw { border-color: #c9a227; box-shadow: 0 0 0.6em rgba(201,162,39,0.6); }
+table.dl td.pr.op { border-style: dashed; color: #5d7fbf; font-weight: normal; text-align: center; }
+table.dl td.pr i { color: #ffd34d; font-size: 0.8em; padding: 0 0.5em; }
+table.dl td.pr small { color: #b7d3ff; font-size: 0.8em; display: inline-block; width: 1.6em; }
+table.gl { width: 100%; border-collapse: separate; border-spacing: 0.4em; table-layout: fixed; margin-top: 0.2em; }
+table.gl > tbody > tr > td { vertical-align: top; }
+.gx { background: #0b2d6b; border: 0.08em solid #3f6fbf; border-radius: 0.4em; overflow: hidden; }
+.gx .h { text-align: center; }
+.gx .r { height: 1.75em; line-height: 1.75em; padding: 0.1em 0.4em; font-size: 1.05em; font-weight: bold; white-space: nowrap; overflow: hidden; border-top: 0.05em solid #23498f; }
+.gx .r .av { margin-right: 0.35em; }
+.gx .r.nw { background: #c9a227; color: #071d47; }
+.gx .r.op { color: #39598f; font-weight: normal; }
 </style>
 </head>
 <body>
@@ -82,6 +122,71 @@ img.dfoto { display: block; width: 3.4em; height: 3.4em; margin: 0 auto 0.2em au
     var w = window.innerWidth || document.documentElement.clientWidth, h = window.innerHeight || document.documentElement.clientHeight;
     document.body.style.fontSize = Math.max(9, Math.floor(Math.min(w / 58, h / 32))) + 'px';
   }
+  /* ---------- Auslosung Schritt für Schritt ---------- */
+  var drawStart = {}, drawKey = '', drawPop = '';
+  function drawState() {
+    var D = S && S.tdraw;
+    if (!D || !D.steps || !D.steps.length) return null;
+    var now = new Date().getTime();
+    if (drawStart[D.id] === undefined) drawStart[D.id] = now - Math.max(0, (S.now || D.at) - D.at);
+    var gone = now - drawStart[D.id], step = D.kind === 'ko' ? 8000 : 5000, n = D.steps.length;
+    if (gone < 0 || gone >= n * step + 30000) return null;
+    return { D: D, i: Math.min(n - 1, Math.floor(gone / step)), done: gone >= n * step };
+  }
+  function avg1(v) { return v ? '&Oslash; ' + (Math.round(v * 10) / 10).toFixed(1).replace('.', ',') : ''; }
+  function info2(a, b) { a = a ? esc(a) : ''; b = avg1(b); return a && b ? a + ' &middot; ' + b : (a || b || '&nbsp;'); }
+  function av(n, c) { return window.DartFoto ? DartFoto.av(n, 'av' + (c ? ' ' + c : '')) : ''; }
+  function drawView(ds) {
+    var D = ds.D, i = ds.i, st = D.steps[i], n = D.steps.length, h, k;
+    var key = D.id + ':' + i + ':' + ds.done, pop = key !== drawPop ? ' pop' : '';
+    drawPop = key;
+    var ko = D.kind === 'ko';
+    h = '<div class="dw"><div class="dt">Auslosung &middot; ' + esc(D.sub) + '<span>' + esc(D.name) + '</span></div><div class="stg">';
+    if (ds.done) h += '<div class="done' + pop + '" style="text-align:center">Auslosung beendet &middot; viel Erfolg!</div>';
+    else if (ko) {
+      h += '<div class="k" style="text-align:center">Paarung ' + (i + 1) + ' von ' + n + '</div><table class="' + pop.replace(' ', '') + '"><tr>' +
+        '<td>' + av(st.a, 'xl') + '<div class="nm">' + esc(st.a) + '</div><div class="in">' + info2(st.ia, st.aa) + '</div></td><td class="vs">VS</td>' +
+        (st.b ? '<td>' + av(st.b, 'xl') + '<div class="nm">' + esc(st.b) + '</div><div class="in">' + info2(st.ib, st.ab) + '</div></td>'
+              : '<td><div class="fl">Freilos</div><div class="in">' + esc(st.a) + ' ist direkt weiter</div></td>') + '</tr></table>';
+    } else {
+      h += '<div class="k" style="text-align:center">Los ' + (i + 1) + ' von ' + n + '</div><table class="' + pop.replace(' ', '') + '"><tr>' +
+        '<td style="width:9em">' + av(st.p, 'xl') + '</td><td style="text-align:left"><div class="nm">' + esc(st.p) + '</div><div class="in">' + info2(st.i, st.avg) + '</div></td>' +
+        '<td style="width:2.5em"><span class="ar">&#10142;</span></td><td class="gr"><span class="gb">Gruppe ' + esc(st.g) + '</span></td></tr></table>';
+    }
+    h += '</div>';
+    var shown = ds.done ? n : i + 1;
+    if (ko) {
+      h += '<table class="dl"><tr>';
+      for (k = 0; k < n; k++) {
+        if (k && k % 2 === 0) h += '</tr><tr>';
+        var q = D.steps[k];
+        if (k >= shown) { h += '<td class="pr op">Paarung ' + (k + 1) + ' &middot; wird gleich ausgelost &hellip;</td>'; continue; }
+        h += '<td class="pr' + (k === i && !ds.done ? ' nw' : '') + '"><small>' + (k + 1) + '</small>' + av(q.a) + ' ' + esc(q.a) + '<i>vs</i>' + (q.b ? av(q.b) + ' ' + esc(q.b) : '<span style="color:#8fa9d8;font-weight:normal">Freilos</span>') + '</td>';
+      }
+      if (n % 2) h += '<td></td>';
+      h += '</tr></table>';
+    } else {
+      var G = D.groups || [], per = {}, cnt = {};
+      for (k = 0; k < G.length; k++) { per[G[k]] = []; cnt[G[k]] = 0; }
+      for (k = 0; k < n; k++) { cnt[D.steps[k].g]++; if (k < shown) per[D.steps[k].g].push(k); }
+      h += '<table class="gl"><tr>';
+      for (k = 0; k < G.length; k++) {
+        h += '<td><div class="gx"><div class="h">Gruppe ' + esc(G[k]) + '</div>';
+        for (var r = 0; r < cnt[G[k]]; r++) {
+          var ix = per[G[k]][r];
+          if (ix === undefined) { h += '<div class="r op">&middot; &middot; &middot;</div>'; continue; }
+          h += '<div class="r' + (ix === i && !ds.done ? ' nw' : '') + '">' + av(D.steps[ix].p) + esc(D.steps[ix].p) + '</div>';
+        }
+        h += '</div></td>';
+      }
+      h += '</tr></table>';
+    }
+    return h + '</div>';
+  }
+  setInterval(function () {
+    var ds = drawState(), key = ds ? ds.D.id + ':' + ds.i + ':' + ds.done : '';
+    if (key !== drawKey) { drawKey = key; render(); }
+  }, 500);
   function liveLegs(m) {
     var b = S.boards && S.boards[m.board];
     if (m.status === 'running' && b && b.tmatch === m.id && b.players) return b.players[0].legs + ':' + b.players[1].legs;
@@ -102,6 +207,8 @@ img.dfoto { display: block; width: 3.4em; height: 3.4em; margin: 0 auto 0.2em au
     var phase = { setup: 'Auslosung', groups: liga ? 'Jeder gegen jeden' : 'Gruppenphase', ko: 'K.-o.-Runde', done: 'Beendet' }[T.status];
     el('title').innerHTML = esc(T.name) + ' &middot; <span class="ph">' + phase + '</span>';
     if (T.type === 'blind') { el('title').innerHTML = esc(T.name) + ' &middot; <span class="ph">' + (T.status === 'done' ? 'Beendet' : 'Runde ' + T.round + ' von ' + T.cfg.rounds) + '</span>'; el('wrap').innerHTML = blindView(T); return; }
+    var ds = drawState();
+    if (ds) { drawKey = ds.D.id + ':' + ds.i + ':' + ds.done; el('title').innerHTML = esc(T.name) + ' &middot; <span class="ph">Auslosung</span>'; el('wrap').innerHTML = drawView(ds); fitScreen(); return; }
     var podOn = T.status === 'done' && S.podium && S.podium.first && Math.floor(new Date().getTime() / 1000) % 40 < 25;
     if (podOn) { el('title').innerHTML = esc(T.name) + ' &middot; <span class="ph">Siegerehrung</span>'; el('wrap').innerHTML = podiumView(T); fitScreen(); return; }
     if (T.status === 'setup') el('wrap').innerHTML = setupView(T);
