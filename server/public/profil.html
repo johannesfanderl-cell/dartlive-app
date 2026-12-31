@@ -170,7 +170,7 @@ img.dfoto { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; ve
 
     h += '<div class="tiles">' +
       tile('Trainingstage', me ? me.n : 0, me ? 'Platz ' + rank + ' im Verein · zuletzt ' + dstr(me.last) : 'noch keine') +
-      tile('X01-Spiele', S.games, S.games ? S.wins + ' Siege · ' + (S.games - S.wins) + ' Niederlagen · ' + Math.round(S.wins / S.games * 100) + ' %' : '') +
+      tile('X01-Spiele', S.games, S.games ? S.wins + ' Siege (' + Math.round(S.wins / S.games * 100) + ' %)<br>' + (S.games - S.wins) + ' Niederlagen (' + (100 - Math.round(S.wins / S.games * 100)) + ' %)' : '') +
       tile('Checkout-Quote', S.dd ? Math.round(S.dco / S.dd * 100) + ' %' : '–', S.dd ? S.dco + ' Checks bei ' + S.dd + ' Darts aufs Doppel' : 'ab den neuen Spielen') +
       tile('Ø 3 Darts', f1(S.darts ? S.sum / S.darts * 3 : null), S.best ? 'bestes Spiel ' + f1(S.best) : '') +
       tile('First 9', f1(S.f9n ? S.f9s / S.f9n : null), S.f9n ? 'Ø der ersten 9 Darts' : 'ab den neuen Spielen') +
