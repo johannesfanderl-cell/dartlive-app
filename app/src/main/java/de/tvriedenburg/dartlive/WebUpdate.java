@@ -93,12 +93,14 @@ public class WebUpdate {
             loaded++;
         }
         File web = new File(ctx.getFilesDir(), "web");
+        boolean hadOld = web.isDirectory();
         deleteDir(web);
         if (loaded > 0 && !tmp.renameTo(web)) throw new Exception("Umbenennen fehlgeschlagen");
         deleteDir(tmp);
         String date = man.optString("date", "");
         sp.edit().putString("v", v).putString("date", date).apply();
-        if (done != null) done.updated(date);
+        // Nur melden, wenn sich wirklich etwas an den angezeigten Inhalten geändert hat
+        if (done != null && (loaded > 0 || hadOld)) done.updated(date);
     }
 
     private static String assetSha(Context ctx, String name) {
