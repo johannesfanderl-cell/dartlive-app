@@ -1447,7 +1447,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     h += '</table>' + statsHTML() + '<p class="note">Das Ergebnis ist in der Bestenliste gespeichert.' + (G.ch ? ' Es zählt für die Wochen-Challenge ' + esc(G.ch.replace('-W', ' · KW ')) + '.' : '') + '</p>';
     if (G.plan) return h + planDoneHTML() + '</div>';
     // Profil-Knöpfe für alle Spieler (bei mehr als 2 Spielern bis zu 3 nebeneinander)
-    if (!window.DART_PWA) { h += '<div class="row2 pfs' + (G.players.length > 2 ? ' n3' : '') + '">'; for (var pp = 0; pp < G.players.length; pp++) h += '<button class="big sec" data-prof="' + esc(G.players[pp].name) + '">Profil ' + esc(G.players[pp].name) + '</button>'; h += '</div>'; }
+    { h += '<div class="row2 pfs' + (G.players.length > 2 ? ' n3' : '') + '">'; for (var pp = 0; pp < G.players.length; pp++) h += '<button class="big sec" data-prof="' + esc(G.players[pp].name) + '">Profil ' + esc(G.players[pp].name) + '</button>'; h += '</div>'; }
     h += '<button class="big" data-a="again">Nochmal spielen</button><div class="row2"><button class="big sec" data-a="best">Bestenliste</button><button class="big sec" data-a="tomenu">Anderes Spiel</button></div>';
     h += '<button class="big sec" data-a="undo">↶ Letzte Eingabe zurücknehmen</button></div>';
     return h;
@@ -1533,7 +1533,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
   function bestHTML() {
     var gr = groups();
     var h = '<div class="scroll"><h2>Bestenliste</h2>' + meSelect();
-    if (bestMe) return h + meHTML() + (window.DART_PWA ? '' : '<a class="big sec" href="/profil?name=' + encodeURIComponent(bestMe) + '" style="display:block;text-align:center;text-decoration:none;margin-bottom:.5rem">Zum Spielerprofil</a>') + '<button class="big sec" data-a="tomenu">Zurück</button></div>';
+    if (bestMe) return h + meHTML() + ('<a class="big sec" href="' + (window.DART_PWA ? 'profil.html' : '/profil') + '?name=' + encodeURIComponent(bestMe) + '" style="display:block;text-align:center;text-decoration:none;margin-bottom:.5rem">Zum Spielerprofil</a>') + '<button class="big sec" data-a="tomenu">Zurück</button></div>';
     if (!gr.order.length) return h + '<p class="note">Noch keine Ergebnisse.</p><button class="big sec" data-a="tomenu">Zurück</button></div>';
     if (!bestTab || !gr.g[bestTab]) bestTab = gr.order[0];
     h += '<div class="tabs">';
@@ -1603,7 +1603,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     }
 
     if ((a = attr(t, 'data-plan')) !== null) { startPlan(a); return; }
-    if ((a = attr(t, 'data-prof')) !== null) { location.href = '/profil?name=' + encodeURIComponent(a); return; }
+    if ((a = attr(t, 'data-prof')) !== null) { location.href = (window.DART_PWA ? 'profil.html' : '/profil') + '?name=' + encodeURIComponent(a); return; }
     if ((a = attr(t, 'data-game')) !== null) { readInputs(); setup.game = a; msg = ''; chalPending = null; render(); return; }
     if ((a = attr(t, 'data-opt')) !== null) { readInputs(); var v = attr(t, 'data-val'); v = /^\d+$/.test(v) ? +v : v; if (a === 'cd') setup.cdm[setup.game] = v; else setup[a] = v; render(); return; }
     if ((a = attr(t, 'data-fm')) !== null) { readInputs(); setup.fmode = setup.fmode || {}; setup.fmode[a] = (setup.fmode[a] || '3 pro Zahl') === '3 pro Zahl' ? 'Straight' : '3 pro Zahl'; render(); return; }

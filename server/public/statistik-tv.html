@@ -5,7 +5,7 @@
 <script src="/local.js"></script>
 <script src="/dartmeta.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ehrentafel – Dart Live</title>
+<title>Hall of Fame – Dart Live</title>
 <style>
 * { margin: 0; padding: 0; }
 html, body { width: 100%; height: 100%; overflow: hidden; background: #071d47; }
@@ -24,7 +24,7 @@ table.l tr.f td { background: #ffffff; color: #071d47; font-weight: bold; font-s
 </style>
 </head>
 <body>
-<div id="bar"><span class="r" id="pg"></span><img src="/logo.png" alt="" onerror="this.style.display='none'" style="height:1.45em;vertical-align:middle;margin:-.25em .45em -.2em 0">TV Riedenburg · Ehrentafel <span id="yr"></span></div>
+<div id="bar"><span class="r" id="pg"></span><img src="/logo.png" alt="" onerror="this.style.display='none'" style="height:1.45em;vertical-align:middle;margin:-.25em .45em -.2em 0">TV Riedenburg · Hall of Fame <span id="yr"></span></div>
 <div id="wrap"><div class="empty">Lade …</div></div>
 <script>
 (function () {
@@ -34,6 +34,21 @@ table.l tr.f td { background: #ffffff; color: #071d47; font-weight: bold; font-s
   function f1(x) { return (Math.round(x * 10) / 10).toFixed(1).replace('.', ','); }
   function boards() {
     var S = {}, fins = [], legs = [], k, i;
+    // Monatswertung (aktueller Monat): höchstes Finish und meiste 180er
+    var now = new Date(), mon = now.getMonth(), MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+    var mFin = {}, m180 = {};
+    for (k = 0; k < all.length; k++) {
+      var mm = all[k], md = new Date(mm.date);
+      if (mm.doubles || md.getFullYear() !== now.getFullYear() || md.getMonth() !== mon) continue;
+      for (i = 0; i < 2; i++) {
+        var q = mm.players[i], qk = q.name.toLowerCase();
+        if (window.DartMeta && DartMeta.isGuest(q.name)) continue;
+        if (q.hf && (!mFin[qk] || q.hf > mFin[qk].v)) mFin[qk] = { name: q.name, v: q.hf, t: q.hf };
+        if (q.c180) { if (!m180[qk]) m180[qk] = { name: q.name, v: 0 }; m180[qk].v += q.c180; m180[qk].t = m180[qk].v; }
+      }
+    }
+    var mf = [], mc = []; for (k in mFin) mf.push(mFin[k]); for (k in m180) mc.push(m180[k]);
+    mf.sort(function (a, b) { return b.v - a.v; }); mc.sort(function (a, b) { return b.v - a.v; });
     for (k = 0; k < all.length; k++) {
       var m = all[k];
       if (new Date(m.date).getFullYear() !== year || m.doubles) continue;
@@ -56,6 +71,8 @@ table.l tr.f td { background: #ffffff; color: #071d47; font-weight: bold; font-s
     legs.sort(function (a, b) { return a.v - b.v; }); legs.forEach(function (f) { f.t = f.v + ' Darts'; });
     var fleiss = window.DartMeta ? DartMeta.attendance(all, res, year).map(function (a) { return { name: a.name, v: a.n, t: a.n + (a.n === 1 ? ' Tag' : ' Tage') }; }) : [];
     return [
+      { title: 'Finish des Monats', sub: 'Höchstes Finish im ' + MON[mon], list: mf },
+      { title: '180er des Monats', sub: 'Meiste 180er im ' + MON[mon], list: mc },
       { title: 'Trainingsfleißigster', sub: 'Trainingstage ' + year, list: fleiss },
       { title: 'Bester Average', sub: 'Ø pro 3 Darts · ab 3 Spielen', list: avg },
       { title: 'Meiste 180er', sub: '', list: c180 },

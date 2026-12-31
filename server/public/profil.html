@@ -51,12 +51,14 @@ img.dfoto { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; ve
 </style>
 </head>
 <body>
-<div id="top"><b><img src="/logo.png" alt="" onerror="this.style.display='none'" style="height:1.7em;vertical-align:middle;margin:-.35em .5em -.3em 0">Spielerprofil</b><a href="/">Start</a></div>
+<div id="top"><b><img src="/logo.png" alt="" onerror="this.style.display='none'" style="height:1.7em;vertical-align:middle;margin:-.35em .5em -.3em 0">Spielerprofil</b><a href="/" id="homeln">Start</a></div>
 <div id="main">Lade …</div>
 <script>
 (function () {
   'use strict';
   var M = window.DartMeta, matches = [], results = [], player = null, year = new Date().getFullYear(), filter = '', version = 0, got = 0;
+  // iPhone-Version (ohne Pi): Zurück führt ins Training, Ehrentafel gibt es dort nicht
+  if (window.DART_PWA) { var hl = document.getElementById('homeln'); if (hl) { hl.href = 'index.html'; hl.innerHTML = 'Training'; } }
   try { var q = /[?&]name=([^&]+)/.exec(location.search); if (q) player = decodeURIComponent(q[1].replace(/\+/g, ' ')); } catch (e) {}
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -87,7 +89,7 @@ img.dfoto { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; ve
       var pl = same(it.first, player) ? '&#127942; ' : (same(it.second || '', player) ? '&#129352; 2. Platz ' : '&#129353; 3. Platz ');
       h += '<div style="margin:3px 0"><b style="color:' + (same(it.first, player) ? '#ffd34d' : '#fff') + '">' + pl + esc(it.title) + ' ' + it.year + '</b></div>';
     });
-    return h + '<a href="/ehrentafel" style="color:#b7d3ff;font-size:13px">Alle Vereinsmeister</a></div>';
+    return h + (window.DART_PWA ? '' : '<a href="/ehrentafel" style="color:#b7d3ff;font-size:13px">Alle Vereinsmeister</a>') + '</div>';
   }
   function allNames() {
     var att = M.attendance(matches, results, 0), out = [], seen = {}, i;
