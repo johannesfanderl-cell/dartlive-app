@@ -52,3 +52,23 @@ self.addEventListener('fetch', function (e) {
 `);
 fs.writeFileSync(path.join(out, '.nojekyll'), '');
 console.log('Web-App gebaut in ' + out + ' (Version ' + ver + ')');
+
+// ---------- Inhalte für die Android-Apps (Offline-/Demo-Modus) ----------
+// Die APKs laden beim Start apk/manifest.json und holen sich geänderte Dateien – ohne Neuinstallation.
+// minApp: kleinste App-Version (versionCode), die diese Inhalte verträgt.
+{
+  const crypto = require('crypto');
+  const apkDir = path.join(out, 'apk');
+  fs.mkdirSync(apkDir, { recursive: true });
+  const files = {};
+  fs.readdirSync(pub).sort().forEach(function (f) {
+    const p = path.join(pub, f);
+    if (!fs.statSync(p).isFile() || !/^[a-z0-9._-]+$/i.test(f)) return;
+    const buf = fs.readFileSync(p);
+    files[f] = crypto.createHash('sha1').update(buf).digest('hex');
+    fs.writeFileSync(path.join(apkDir, f), buf);
+  });
+  const all = crypto.createHash('sha1').update(JSON.stringify(files)).digest('hex').slice(0, 12);
+  let date = ''; try { date = fs.readFileSync(path.join(__dirname, 'version.txt'), 'utf8').trim(); } catch (e) { }
+  fs.writeFileSync(path.join(apkDir, 'manifest.json'), JSON.stringify({ v: all, date: date, minApp: 1, files: files }, null, 1));
+}

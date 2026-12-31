@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<script src="/local.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Turnier – Dart Live</title>
+<style>
+/* Bewusst einfaches CSS (Tabellen), damit auch alte Fernseh-Browser es darstellen */
+* { margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #071d47; }
+body { color: #fff; font-family: Arial, Helvetica, sans-serif; font-size: 20px; cursor: none; }
+#bar { height: 1.8em; line-height: 1.8em; padding: 0 0.8em; background: #0b2d6b; border-bottom: 0.12em solid #fff; font-weight: bold; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+#bar .r { float: right; }
+#bar .ph { color: #8cc4ff; }
+table.cols { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0.4em; }
+table.cols > tbody > tr > td { vertical-align: top; }
+.box { background: #0b2d6b; border: 0.08em solid #3f6fbf; }
+.h { background: #10377f; padding: 0.25em 0.5em; font-weight: bold; text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; overflow: hidden; }
+table.t { width: 100%; border-collapse: collapse; table-layout: fixed; }
+table.t td, table.t th { padding: 0.18em 0.35em; border-top: 0.05em solid #23498f; white-space: nowrap; overflow: hidden; }
+table.t th { color: #b7d3ff; font-weight: normal; font-size: 0.7em; text-transform: uppercase; text-align: center; }
+table.t td.c { text-align: center; }
+table.t td.p { text-align: center; font-weight: bold; }
+table.t tr.q td { background: #1d4f99; }
+table.t tr.q td.nm { font-weight: bold; }
+.ml td { font-size: 0.95em; }
+.big td { font-size: 1.45em; padding: 0.22em 0.4em; }
+.big td.bd { background: #c9a227; color: #071d47; font-weight: bold; text-align: center; }
+.big td.nx { color: #ffd34d; font-weight: bold; text-align: center; }
+.big td.g { color: #b7d3ff; font-size: 1.05em; text-align: center; }
+.big td { text-overflow: ellipsis; }
+.big td.mm { white-space: normal; line-height: 1.12; }
+.big td.stt { font-size: 1em; text-align: center; }
+.h.bh { font-size: 1.25em; }
+.live { color: #8cff9e; font-weight: bold; }
+.km { background: #0b2d6b; border: 0.08em solid #3f6fbf; margin-bottom: 0.5em; }
+.km table { width: 100%; border-collapse: collapse; }
+.km td { padding: 0.25em 0.45em; white-space: nowrap; overflow: hidden; }
+.km td.s { width: 2.2em; text-align: center; font-weight: bold; background: #10377f; }
+.km tr.w td { background: #ffffff; color: #071d47; font-weight: bold; }
+.km tr.w td.s { background: #dfe9fa; }
+.km .lab { font-size: 0.7em; color: #b7d3ff; padding: 0.15em 0.45em; text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; overflow: hidden; }
+.km.run { border: 0.16em solid #8cff9e; }
+.km.run .lab { color: #8cff9e; font-weight: bold; }
+.km.run td.s { color: #8cff9e; }
+.km.asg { border: 0.16em solid #c9a227; } .km.asg .lab { color: #ffd34d; font-weight: bold; }
+/* Siegerehrung am Turnierende */
+.pod { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 0.4em; }
+.pod td { vertical-align: bottom; text-align: center; padding: 0 0.5em; }
+.pod .nm { font-size: 2.1em; font-weight: bold; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pod .sub { font-size: 0.9em; color: #b7d3ff; margin: 0.25em 0 0.45em; white-space: nowrap; overflow: hidden; }
+.pod .blk { font-size: 4.5em; font-weight: bold; color: #071d47; padding-top: 0.12em; }
+.pod .p1 .blk { height: 2.5em; background: #ffd34d; } .pod .p1 .nm { font-size: 2.8em; color: #ffd34d; }
+.pod .p2 .blk { height: 1.75em; background: #d5deeb; } .pod .p3 .blk { height: 1.25em; background: #d8955a; }
+.pod .cup { font-size: 3.2em; line-height: 1; }
+.ptitle { text-align: center; margin-top: 0.5em; } .ptitle small { display: block; font-size: 1em; letter-spacing: 0.4em; color: #b7d3ff; text-transform: uppercase; }
+.ptitle b { display: block; font-size: 3.3em; color: #ffd34d; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.1; }
+table.best { width: 100%; border-collapse: collapse; table-layout: fixed; background: #0b2d6b; border-top: 0.18em solid #c9a227; }
+table.best td { text-align: center; padding: 0.5em 0.3em 0.6em; border-left: 0.06em solid #3f6fbf; } table.best td:first-child { border-left: 0; }
+table.best small { display: block; font-size: 0.75em; letter-spacing: 0.15em; color: #b7d3ff; text-transform: uppercase; }
+table.best b { display: block; font-size: 2.3em; color: #ffd34d; } table.best span { font-size: 1.05em; }
+.champ { margin: 0.4em; padding: 0.5em; text-align: center; background: #fff; color: #071d47; font-size: 2.2em; font-weight: bold; text-transform: uppercase; }
+.champ small { display: block; font-size: 0.45em; font-weight: normal; text-transform: none; margin-top: 0.2em; }
+.empty { padding: 3em 1em; text-align: center; font-size: 1.6em; color: #b7d3ff; }
+img.dfoto { display: block; width: 3.4em; height: 3.4em; margin: 0 auto 0.2em auto; border-radius: 50%; object-fit: cover; border: 0.1em solid #c9a227; background: #0b2d6b; }
+.pod .p1 img.dfoto { width: 4.6em; height: 4.6em; }
+/* Auslosung (Schritt für Schritt) */
+.dw { padding: 0.5em 0.9em; }
+.dt { font-size: 1.55em; font-weight: bold; letter-spacing: 0.12em; color: #ffd34d; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+.dt span { font-size: 0.6em; letter-spacing: 0.02em; color: #b7d3ff; text-transform: none; font-weight: normal; margin-left: 0.8em; }
+.stg { margin-top: 0.4em; background: #10377f; border: 0.15em solid #c9a227; border-radius: 0.6em; }
+.stg table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.stg td { text-align: center; vertical-align: middle; padding: 0.35em 0.3em; }
+.stg .k { font-size: 0.85em; letter-spacing: 0.3em; color: #b7d3ff; text-transform: uppercase; padding-top: 0.5em; }
+.stg .nm { font-size: 2.3em; font-weight: bold; text-transform: uppercase; white-space: nowrap; overflow: hidden; margin-top: 0.1em; }
+.stg .in { font-size: 0.95em; color: #b7d3ff; margin-top: 0.15em; }
+.stg td.vs { width: 4em; font-size: 3.2em; font-weight: 900; font-style: italic; color: #ffd34d; }
+.stg .fl { font-size: 1.8em; color: #8fa9d8; font-style: italic; }
+.stg td.gr { width: 13em; }
+.stg .gb { display: inline-block; background: #c9a227; color: #071d47; font-weight: bold; font-size: 1.9em; padding: 0.15em 0.5em; border-radius: 0.3em; white-space: nowrap; }
+.stg .ar { font-size: 2.4em; color: #ffd34d; }
+.stg .done { font-size: 2.2em; font-weight: bold; color: #ffd34d; padding: 0.7em 0; }
+.pop { animation: pop 0.6s ease-out; -webkit-animation: pop 0.6s ease-out; }
+@keyframes pop { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: scale(1); } }
+@-webkit-keyframes pop { from { opacity: 0; -webkit-transform: scale(0.7); } to { opacity: 1; -webkit-transform: scale(1); } }
+.av { display: inline-block; vertical-align: middle; width: 1.6em; height: 1.6em; border-radius: 50%; border: 0.08em solid #c9a227; background: #1f56b8; }
+img.dfoto.av { display: inline-block; width: 1.6em; height: 1.6em; margin: 0; object-fit: cover; border-width: 0.08em; }
+span.dini.av { color: #ffd34d; font-weight: bold; text-align: center; line-height: 1.6em; }
+span.dini.av span { font-size: 0.75em; line-height: 1; vertical-align: middle; }
+.av.xl { width: 7em; height: 7em; line-height: 7em; border-width: 0.2em; display: block; margin: 0 auto; }
+img.dfoto.av.xl { display: block; width: 7em; height: 7em; margin: 0 auto; border-width: 0.2em; }
+span.dini.xl span { font-size: 3.6em; }
+table.dl { width: 100%; border-collapse: separate; border-spacing: 0.4em; table-layout: fixed; margin-top: 0.2em; }
+table.dl td.pr { background: #0b2d6b; border: 0.08em solid #3f6fbf; border-radius: 0.4em; padding: 0.25em 0.5em; font-size: 1.15em; font-weight: bold; white-space: nowrap; overflow: hidden; }
+table.dl td.pr.nw { border-color: #c9a227; box-shadow: 0 0 0.6em rgba(201,162,39,0.6); }
+table.dl td.pr.op { border-style: dashed; color: #5d7fbf; font-weight: normal; text-align: center; }
+table.dl td.pr i { color: #ffd34d; font-size: 0.8em; padding: 0 0.5em; }
+table.dl td.pr small { color: #b7d3ff; font-size: 0.8em; display: inline-block; width: 1.6em; }
+table.gl { width: 100%; border-collapse: separate; border-spacing: 0.4em; table-layout: fixed; margin-top: 0.2em; }
+table.gl > tbody > tr > td { vertical-align: top; }
+.gx { background: #0b2d6b; border: 0.08em solid #3f6fbf; border-radius: 0.4em; overflow: hidden; }
+.gx .h { text-align: center; }
+.gx .r { height: 1.75em; line-height: 1.75em; padding: 0.1em 0.4em; font-size: 1.05em; font-weight: bold; white-space: nowrap; overflow: hidden; border-top: 0.05em solid #23498f; }
+.gx .r .av { margin-right: 0.35em; }
+.gx .r.nw { background: #c9a227; color: #071d47; }
+.gx .r.op { color: #39598f; font-weight: normal; }
+</style>
+</head>
+<body>
+<div id="bar"><span class="r" id="clock"></span><img src="/logo.png" alt="" onerror="this.style.display='none'" style="height:1.45em;vertical-align:middle;margin:-.25em .45em -.2em 0"><span id="title">Turnier</span></div>
+<div id="wrap"><div class="empty">Lade …</div></div>
+<div id="spbar" style="position:fixed;left:0;right:0;bottom:0;display:none;overflow:hidden;border-top:0.12em solid #3f6fbf"></div>
+<script src="/sponsor.js"></script>
+<script src="/foto.js"></script>
+<script>
+(function () {
+  var S = null, version = 0;
+  function el(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function size() {
+    var w = window.innerWidth || document.documentElement.clientWidth, h = window.innerHeight || document.documentElement.clientHeight;
+    document.body.style.fontSize = Math.max(9, Math.floor(Math.min(w / 58, h / 32))) + 'px';
+  }
+  /* ---------- Auslosung Schritt für Schritt ---------- */
+  var drawStart = {}, drawKey = '', drawPop = '';
+  function drawState() {
+    var D = S && S.tdraw;
+    if (!D || !D.steps || !D.steps.length) return null;
+    var now = new Date().getTime();
+    if (drawStart[D.id] === undefined) drawStart[D.id] = now - Math.max(0, (S.now || D.at) - D.at);
+    var gone = now - drawStart[D.id], step = D.kind === 'ko' ? 8000 : 5000, n = D.steps.length;
+    if (gone < 0 || gone >= n * step + 30000) return null;
+    return { D: D, i: Math.min(n - 1, Math.floor(gone / step)), done: gone >= n * step };
+  }
+  function avg1(v) { return v ? '&Oslash; ' + (Math.round(v * 10) / 10).toFixed(1).replace('.', ',') : ''; }
+  function info2(a, b) { a = a ? esc(a) : ''; b = avg1(b); return a && b ? a + ' &middot; ' + b : (a || b || '&nbsp;'); }
+  function av(n, c) { return window.DartFoto ? DartFoto.av(n, 'av' + (c ? ' ' + c : '')) : ''; }
+  function drawView(ds) {
+    var D = ds.D, i = ds.i, st = D.steps[i], n = D.steps.length, h, k;
+    var key = D.id + ':' + i + ':' + ds.done, pop = key !== drawPop ? ' pop' : '';
+    drawPop = key;
+    var ko = D.kind === 'ko';
+    h = '<div class="dw"><div class="dt">Auslosung &middot; ' + esc(D.sub) + '<span>' + esc(D.name) + '</span></div><div class="stg">';
+    if (ds.done) h += '<div class="done' + pop + '" style="text-align:center">Auslosung beendet &middot; viel Erfolg!</div>';
+    else if (ko) {
+      h += '<div class="k" style="text-align:center">Paarung ' + (i + 1) + ' von ' + n + '</div><table class="' + pop.replace(' ', '') + '"><tr>' +
+        '<td>' + av(st.a, 'xl') + '<div class="nm">' + esc(st.a) + '</div><div class="in">' + info2(st.ia, st.aa) + '</div></td><td class="vs">VS</td>' +
+        (st.b ? '<td>' + av(st.b, 'xl') + '<div class="nm">' + esc(st.b) + '</div><div class="in">' + info2(st.ib, st.ab) + '</div></td>'
+              : '<td><div class="fl">Freilos</div><div class="in">' + esc(st.a) + ' ist direkt weiter</div></td>') + '</tr></table>';
+    } else {
+      h += '<div class="k" style="text-align:center">Los ' + (i + 1) + ' von ' + n + '</div><table class="' + pop.replace(' ', '') + '"><tr>' +
+        '<td style="width:9em">' + av(st.p, 'xl') + '</td><td style="text-align:left"><div class="nm">' + esc(st.p) + '</div><div class="in">' + info2(st.i, st.avg) + '</div></td>' +
+        '<td style="width:2.5em"><span class="ar">&#10142;</span></td><td class="gr"><span class="gb">Gruppe ' + esc(st.g) + '</span></td></tr></table>';
+    }
+    h += '</div>';
+    var shown = ds.done ? n : i + 1;
+    if (ko) {
+      h += '<table class="dl"><tr>';
+      for (k = 0; k < n; k++) {
+        if (k && k % 2 === 0) h += '</tr><tr>';
+        var q = D.steps[k];
+        if (k >= shown) { h += '<td class="pr op">Paarung ' + (k + 1) + ' &middot; wird gleich ausgelost &hellip;</td>'; continue; }
+        h += '<td class="pr' + (k === i && !ds.done ? ' nw' : '') + '"><small>' + (k + 1) + '</small>' + av(q.a) + ' ' + esc(q.a) + '<i>vs</i>' + (q.b ? av(q.b) + ' ' + esc(q.b) : '<span style="color:#8fa9d8;font-weight:normal">Freilos</span>') + '</td>';
+      }
+      if (n % 2) h += '<td></td>';
+      h += '</tr></table>';
+    } else {
+      var G = D.groups || [], per = {}, cnt = {};
+      for (k = 0; k < G.length; k++) { per[G[k]] = []; cnt[G[k]] = 0; }
+      for (k = 0; k < n; k++) { cnt[D.steps[k].g]++; if (k < shown) per[D.steps[k].g].push(k); }
+      h += '<table class="gl"><tr>';
+      for (k = 0; k < G.length; k++) {
+        h += '<td><div class="gx"><div class="h">Gruppe ' + esc(G[k]) + '</div>';
+        for (var r = 0; r < cnt[G[k]]; r++) {
+          var ix = per[G[k]][r];
+          if (ix === undefined) { h += '<div class="r op">&middot; &middot; &middot;</div>'; continue; }
+          h += '<div class="r' + (ix === i && !ds.done ? ' nw' : '') + '">' + av(D.steps[ix].p) + esc(D.steps[ix].p) + '</div>';
+        }
+        h += '</div></td>';
+      }
+      h += '</tr></table>';
+    }
+    return h + '</div>';
+  }
+  setInterval(function () {
+    var ds = drawState(), key = ds ? ds.D.id + ':' + ds.i + ':' + ds.done : '';
+    if (key !== drawKey) { drawKey = key; render(); }
+  }, 500);
+  function liveLegs(m) {
+    var b = S.boards && S.boards[m.board];
+    if (m.status === 'running' && b && b.tmatch === m.id && b.players) return b.players[0].legs + ':' + b.players[1].legs;
+    return '';
+  }
+  function spBar() {
+    var b = document.getElementById('spbar');
+    if (window.Sponsor && Sponsor.barOn()) { b.style.height = '2.2em'; b.innerHTML = Sponsor.bar(); b.style.display = 'block'; document.getElementById('wrap').style.paddingBottom = '2.4em'; }
+    else { b.style.display = 'none'; document.getElementById('wrap').style.paddingBottom = '0'; }
+  }
+  function render() {
+    spBar();
+    size();
+    var T = S && S.tournament;
+    if (T && T.type === 'league') { location.replace('/liga-tv'); return; }
+    if (!T) { el('title').innerHTML = 'Dart Live · Turnier'; el('wrap').innerHTML = '<div class="empty">Kein Turnier angelegt</div>'; return; }
+    var liga = T.cfg && T.cfg.mode === 'liga';
+    var phase = { setup: 'Auslosung', groups: liga ? 'Jeder gegen jeden' : 'Gruppenphase', ko: 'K.-o.-Runde', done: 'Beendet' }[T.status];
+    el('title').innerHTML = esc(T.name) + ' &middot; <span class="ph">' + phase + '</span>';
+    if (T.type === 'blind') { el('title').innerHTML = esc(T.name) + ' &middot; <span class="ph">' + (T.status === 'done' ? 'Beendet' : 'Runde ' + T.round + ' von ' + T.cfg.rounds) + '</span>'; el('wrap').innerHTML = blindView(T); return; }
+    var ds = drawState();
+    if (ds) { drawKey = ds.D.id + ':' + ds.i + ':' + ds.done; el('title').innerHTML = esc(T.name) + ' &middot; <span class="ph">Auslosung</span>'; el('wrap').innerHTML = drawView(ds); fitScreen(); return; }
+    var podOn = T.status === 'done' && S.podium && S.podium.first && Math.floor(new Date().getTime() / 1000) % 40 < 25;
+    if (podOn) { el('title').innerHTML = esc(T.name) + ' &middot; <span class="ph">Siegerehrung</span>'; el('wrap').innerHTML = podiumView(T); fitScreen(); return; }
+    if (T.status === 'setup') el('wrap').innerHTML = setupView(T);
+    else if (T.status === 'groups' || liga) el('wrap').innerHTML = (T.status === 'done' ? champ(T) : '') + groupView(T);
+    else if (T.cfg && T.cfg.mode === 'dko') el('wrap').innerHTML = dkoView(T);
+    else el('wrap').innerHTML = koView(T);
+    fitScreen();
+  }
+  // Passt nicht alles auf den Fernseher, wird die Schrift Schritt für Schritt verkleinert
+  function fitScreen() {
+    var h = window.innerHeight || document.documentElement.clientHeight, sp = el('spbar');
+    var avail = h - (sp && sp.style.display !== 'none' ? sp.offsetHeight : 0);
+    var fs = parseFloat(document.body.style.fontSize) || 20, n = 0;
+    while (el('wrap').offsetTop + el('wrap').offsetHeight > avail && fs > 8 && n++ < 20) {
+      fs = Math.floor(fs * 0.94); document.body.style.fontSize = fs + 'px';
+    }
+  }
+  function blindView(T) {
+    var tab = S.blindTable || [], h = T.status === 'done' ? '<div class="champ">&#127942; ' + esc(T.champion) + '</div>' : '';
+    h += '<table class="cols"><tr><td style="width:45%"><div class="box"><div class="h">Wertung</div><table class="t"><tr><th style="width:1.6em">#</th><th style="text-align:left">Spieler</th><th style="width:2em">Sp</th><th style="width:2em">S</th><th style="width:3.2em">Quote</th></tr>';
+    for (var i = 0; i < tab.length && i < 16; i++) { var r = tab[i]; h += '<tr' + (i === 0 ? ' class="q"' : '') + '><td class="c">' + r.rank + '</td><td class="nm">' + esc(r.name) + '</td><td class="c">' + r.played + '</td><td class="c">' + r.won + '</td><td class="p">' + Math.round(r.quote * 100) + '%</td></tr>'; }
+    h += '</table></div></td><td><div class="h" style="margin-bottom:0.4em">Runde ' + T.round + '</div>';
+    for (var k = 0; k < T.matches.length; k++) if (T.matches[k].round === T.round) h += kmatch(T.matches[k]);
+    if (T.sitting && T.sitting.length && T.status !== 'done') h += '<div class="km"><div class="lab">Pause</div><table><tr><td>' + T.sitting.map(esc).join(', ') + '</td></tr></table></div>';
+    return h + '</td></tr></table>';
+  }
+  // Sieger mit Platz 2 und 3
+  function champ(T) {
+    var p = S.podium, h = '<div class="champ">&#127942; ' + esc(T.champion);
+    if (p && p.second) {
+      h += '<small>2. ' + esc(p.second);
+      if (p.third && p.third.length) { h += ' &nbsp;&middot;&nbsp; 3. '; for (var i = 0; i < p.third.length; i++) h += (i ? ' und ' : '') + esc(p.third[i]); }
+      h += '</small>';
+    }
+    return h + '</div>';
+  }
+  function seedOrder(size) {
+    var order = [1];
+    while (order.length < size) { var n = order.length * 2, next = []; for (var i = 0; i < order.length; i++) { next.push(order[i]); next.push(n + 1 - order[i]); } order = next; }
+    return order;
+  }
+  function setupView(T) {
+    var i, j;
+    if (T.cfg && (T.cfg.mode === 'ko' || T.cfg.mode === 'dko')) {
+      // Nur K.-o.: Paarungen der ersten Runde in bis zu vier Spalten
+      var o = T.koOrder || [], ord = seedOrder(T.cfg.koSize), pairs = ord.length / 2, cols = pairs > 8 ? 4 : (pairs > 4 ? 2 : 1), per = Math.ceil(pairs / cols);
+      var k = '<table class="cols"><tr>';
+      for (i = 0; i < cols; i++) {
+        k += '<td><div class="box"><div class="h">' + (T.cfg.mode === 'dko' ? 'Gewinnerrunde 1' : 'Erste Runde') + '</div><table class="t">';
+        for (j = i * per; j < (i + 1) * per && j < pairs; j++) { var a = o[ord[2 * j] - 1], b = o[ord[2 * j + 1] - 1]; k += '<tr><td>' + esc(a) + '</td><td>' + (b ? esc(b) : '<span class="ph" style="color:#b7d3ff">Freilos</span>') + '</td></tr>'; }
+        k += '</table></div></td>';
+      }
+      return k + '</tr></table>';
+    }
+    var h = '<table class="cols"><tr>';
+    for (i = 0; i < T.groups.length; i++) {
+      var g = T.groups[i];
+      h += '<td><div class="box"><div class="h">' + (T.cfg && T.cfg.mode === 'liga' ? 'Teilnehmer' : 'Gruppe ' + g.name) + '</div><table class="t">';
+      for (j = 0; j < g.players.length; j++) h += '<tr><td>' + esc(g.players[j]) + '</td></tr>';
+      h += '</table></div></td>';
+    }
+    return h + '</tr></table>';
+  }
+  function groupView(T) {
+    var liga = T.cfg && T.cfg.mode === 'liga';
+    var st = S.standings || {}, h = '<table class="cols"><tr>';
+    for (var i = 0; i < T.groups.length; i++) {
+      var g = T.groups[i], rows = st[g.name] || [];
+      h += '<td><div class="box"><div class="h">' + (liga ? 'Tabelle' : 'Gruppe ' + g.name) + '</div><table class="t"><tr><th style="width:1.6em">#</th><th style="text-align:left">Spieler</th><th style="width:1.8em">Sp</th><th style="width:3em">Legs</th><th style="width:2.4em">+/-</th><th style="width:2.2em">Pkt</th></tr>';
+      for (var j = 0; j < rows.length; j++) {
+        var r = rows[j];
+        h += '<tr' + (r.q ? ' class="q"' : '') + '><td class="c">' + r.rank + '</td><td class="nm">' + esc(r.name) + '</td><td class="c">' + r.played + '</td><td class="c">' + r.lf + ':' + r.la + '</td><td class="c">' + (r.diff > 0 ? '+' : '') + r.diff + '</td><td class="p">' + r.pts + '</td></tr>';
+      }
+      h += '</table></div></td>';
+    }
+    h += '</tr></table>';
+    // Laufende und nächste Spiele
+    var run = [], next = [], last = [];
+    for (var k = 0; k < T.matches.length; k++) {
+      var m = T.matches[k];
+      if (m.status === 'running' || m.status === 'assigned') run.push(m);
+      else if (m.status === 'pending' && m.p1 && m.p2) next.push(m);
+      else if (m.status === 'done' && m.legs) last.push(m);
+    }
+    run.sort(function (a, b) { return a.board - b.board; });
+    // Reihenfolge wie die automatische Zuteilung (vom Server vorausberechnet) – nicht einfach Gruppe A zuerst
+    if (S.upcoming) next = S.upcoming;
+    last.sort(function (a, b) { return (b.ended || 0) - (a.ended || 0); });
+    // Die Spiele stehen groß im Mittelpunkt, damit man sie von weitem lesen kann
+    h += '<table class="cols"><tr><td style="width:40%"><div class="box"><div class="h bh">Auf den Scheiben</div><table class="t big">';
+    if (!run.length) h += '<tr><td>–</td></tr>';
+    for (var r1 = 0; r1 < run.length; r1++) {
+      var a = run[r1], lv = liveLegs(a);
+      h += '<tr><td style="width:1.2em" class="bd">' + a.board + '</td><td class="mm">' + esc(a.p1) + ' – ' + esc(a.p2) + '</td><td style="width:3.6em" class="stt' + (lv ? ' live' : '') + '">' + (lv || 'bereit') + '</td>' + (liga ? '' : '<td style="width:1.1em" class="g">' + a.group + '</td>') + '</tr>';
+    }
+    h += '</table></div></td><td style="width:35%"><div class="box"><div class="h bh">Als Nächstes</div><table class="t big">';
+    if (!next.length) h += '<tr><td>–</td></tr>';
+    for (var n1 = 0; n1 < next.length && n1 < 5; n1++) h += '<tr><td style="width:1.3em" class="nx">' + (n1 + 1) + '.</td><td class="mm">' + esc(next[n1].p1) + ' – ' + esc(next[n1].p2) + '</td>' + (liga || !next[n1].group ? '' : '<td style="width:1.1em" class="g">' + next[n1].group + '</td>') + '</tr>';
+    h += '</table></div></td><td><div class="box"><div class="h">Letzte Ergebnisse</div><table class="t ml">';
+    if (!last.length) h += '<tr><td>–</td></tr>';
+    for (var l1 = 0; l1 < last.length && l1 < 5; l1++) { var z = last[l1]; h += '<tr><td>' + esc(z.p1) + ' – ' + esc(z.p2) + '</td><td style="width:3em" class="p">' + z.legs[0] + ':' + z.legs[1] + '</td></tr>'; }
+    h += '</table></div></td></tr></table>';
+    return h;
+  }
+  // Siegerehrung: Podest mit Platz 1–3 und die Bestwerte des Turniers
+  function podiumView(T) {
+    var p = S.podium, tb = S.tbest || { best: {}, per: {} }, per = tb.per || {}, be = tb.best || {};
+    function f1(v) { return (Math.round(v * 10) / 10).toFixed(1).replace('.', ','); }
+    function sub(n) {
+      var x = per[n]; if (!x) return '&nbsp;';
+      return (x.avg ? '&Oslash; ' + f1(x.avg) + ' &middot; ' : '') + x.won + ' von ' + x.played + ' Spielen gewonnen';
+    }
+    var third = p.third || [];
+    var h = '<div class="ptitle"><small>Sieger</small><b>' + esc(p.first) + '</b></div><table class="pod"><tr>' +
+      '<td class="p2">' + (p.second ? (window.DartFoto ? DartFoto.img(p.second) : '') + '<div class="nm">' + esc(p.second) + '</div><div class="sub">' + sub(p.second) + '</div>' : '') + '<div class="blk">2</div></td>' +
+      '<td class="p1"><div class="cup">&#127942;</div>' + (window.DartFoto ? DartFoto.img(p.first) : '') + '<div class="nm">' + esc(p.first) + '</div><div class="sub">' + sub(p.first) + '</div><div class="blk">1</div></td>' +
+      '<td class="p3">' + (third.length ? (third.length === 1 ? (window.DartFoto ? DartFoto.img(third[0]) : '') : '') + '<div class="nm">' + third.map(esc).join(' &middot; ') + '</div><div class="sub">' + (third.length === 1 ? sub(third[0]) : 'Halbfinale') + '</div>' : '') + '<div class="blk">3</div></td>' +
+      '</tr></table>';
+    var cells = [];
+    if (be.avg) cells.push(['Höchster &Oslash;', f1(be.avg.v), esc(be.avg.by)]);
+    if (be.hf) cells.push(['High Finish', be.hf.v, esc(be.hf.by)]);
+    if (be.c180) cells.push(['Meiste 180er', be.c180.v + '&times;', esc(be.c180.by)]);
+    if (be.bl) cells.push(['Kürzestes Leg', be.bl.v, 'Darts &middot; ' + esc(be.bl.by)]);
+    if (cells.length) {
+      h += '<table class="best"><tr>';
+      for (var i = 0; i < cells.length; i++) h += '<td><small>' + cells[i][0] + '</small><b>' + cells[i][1] + '</b><span>' + cells[i][2] + '</span></td>';
+      h += '</tr></table>';
+    }
+    return h;
+  }
+  function kmatch(m) {
+    var lv = liveLegs(m);
+    var h = '<div class="km' + (m.status === 'running' ? ' run' : (m.status === 'assigned' ? ' asg' : '')) + '"><div class="lab">' + esc(m.label) +
+      (m.status === 'running' ? ' &middot; Scheibe ' + m.board + ' &middot; läuft' : (m.status === 'assigned' ? ' &middot; Scheibe ' + m.board + ' &middot; bereit' : '')) + '</div><table>';
+    var l = m.legs || (lv ? lv.split(':') : ['', '']);
+    var none = m.skip ? 'entfällt' : (m.bye ? 'Freilos' : '…');
+    h += '<tr' + (m.winner && m.winner === m.p1 ? ' class="w"' : '') + '><td>' + esc(m.p1 || none) + '</td><td class="s">' + l[0] + '</td></tr>';
+    h += '<tr' + (m.winner && m.winner === m.p2 ? ' class="w"' : '') + '><td>' + esc(m.p2 || none) + '</td><td class="s">' + l[1] + '</td></tr>';
+    return h + '</table></div>';
+  }
+  function koView(T) {
+    var ko = [], rounds = [], seen = {}, i;
+    for (i = 0; i < T.matches.length; i++) if (T.matches[i].phase === 'ko') ko.push(T.matches[i]);
+    for (i = 0; i < ko.length; i++) if (!seen[ko[i].koRound]) { seen[ko[i].koRound] = 1; rounds.push(ko[i].koRound); }
+    rounds.sort(function (a, b) { if (a === 3) return 1; if (b === 3) return -1; return b - a; });
+    var h = T.status === 'done' ? champ(T) : '';
+    function title(list) { return list[0].koRound === 3 ? 'Platz 3' : esc(list[0].label.replace(/ \d+$/, '')); }
+    function column(list, pad, head) {
+      var c = '<td><div class="h" style="margin-bottom:0.4em">' + head + '</div>';
+      for (var j = 0; j < list.length; j++) c += '<div style="padding-top:' + (j === 0 ? pad / 2 : pad) + 'em">' + kmatch(list[j]) + '</div>';
+      return c + '</td>';
+    }
+    function of(round) { var l = []; for (var x = 0; x < ko.length; x++) if (ko[x].koRound === round) l.push(ko[x]); return l; }
+    // Schrift so verkleinern, dass die erste Spalte auf den Bildschirm passt (8 Achtelfinals sind sonst zu hoch)
+    function fit(n) { var s = (T.status === 'done' ? 20 : 25) / (n * 4.7); return s < 1 ? ' style="font-size:' + (Math.round(s * 100) / 100) + 'em"' : ''; }
+    if (rounds[0] === 32) {
+      var l32 = of(32), open32 = false;
+      for (i = 0; i < l32.length; i++) if (l32[i].status !== 'done') open32 = true;
+      if (open32) {
+        // 32er-Baum: solange die erste Runde läuft, nur sie (in zwei Spalten) und das Achtelfinale zeigen
+        return h + '<table class="cols"' + fit(8) + '><tr>' + column(l32.slice(0, 8), 0, title(l32)) + column(l32.slice(8), 0, title(l32)) + column(of(16), 0, title(of(16))) + '</tr></table>';
+      }
+      rounds.shift();
+    }
+    h += '<table class="cols"' + fit(rounds[0] === 3 ? 1 : rounds[0] / 2) + '><tr>';
+    for (var r = 0; r < rounds.length; r++) {
+      var list = of(rounds[r]);
+      var pad = rounds[r] === 3 ? 0 : Math.max(0, (rounds[0] / rounds[r] - 1)) * 1.6;
+      h += column(list, pad, title(list));
+    }
+    return h + '</tr></table>';
+  }
+  // Doppel-K.-o.: oben Gewinnerrunde + Finale, unten Verliererrunde. Fertig gespielte frühe Runden werden ausgeblendet.
+  function dkoView(T) {
+    var cols = { W: [], L: [], F: [] }, seen = {}, i, j;
+    for (i = 0; i < T.matches.length; i++) {
+      var m = T.matches[i];
+      if (m.phase !== 'dko') continue;
+      if (!seen[m.col]) { seen[m.col] = { title: m.col, br: m.br, list: [] }; cols[m.br].push(seen[m.col]); }
+      seen[m.col].list.push(m);
+    }
+    function finished(c) { for (var x = 0; x < c.list.length; x++) if (c.list[x].status !== 'done') return false; return true; }
+    function trim(arr, keep) { while (arr.length > keep && finished(arr[0])) arr.shift(); return arr; }
+    var top = trim(cols.W.slice(), 3), bottom = trim(cols.L.slice(), 3);
+    // Eine gemeinsame Schriftgröße für beide Hälften, passend zur Zahl der Spiele in der jeweils vollsten Spalte
+    function most(arr) { var n = 1; for (var x = 0; x < arr.length; x++) if (arr[x].list.length > n) n = arr[x].list.length; return n; }
+    var f = (T.status === 'done' ? 19 : 25) / ((most(top) + most(bottom)) * 4.7 + 2.5);
+    var fs = f < 1 ? ' style="font-size:' + (Math.round(f * 100) / 100) + 'em"' : '';
+    function row(arr, extra) {
+      var mx = most(arr);
+      var h = '<table class="cols"><tr>';
+      for (i = 0; i < arr.length; i++) {
+        var c = arr[i], pad = Math.max(0, mx / c.list.length - 1) * 2.4;
+        h += '<td><div class="h" style="margin-bottom:0.4em">' + esc(c.title) + '</div>';
+        for (j = 0; j < c.list.length; j++) h += '<div style="padding-top:' + (j === 0 ? pad / 2 : pad) + 'em">' + kmatch(c.list[j]) + '</div>';
+        h += '</td>';
+      }
+      return h + (extra || '') + '</tr></table>';
+    }
+    var fin = '<td><div class="h" style="margin-bottom:0.4em">Finale</div>';
+    for (i = 0; i < cols.F.length; i++) for (j = 0; j < cols.F[i].list.length; j++) fin += kmatch(cols.F[i].list[j]);
+    fin += '</td>';
+    return (T.status === 'done' ? champ(T) : '') + '<div' + fs + '>' + row(top, fin) + '<div class="h" style="margin:0.2em 0.4em 0;background:#0b2d6b">Verliererrunde</div>' + row(bottom) + '</div>';
+  }
+  function poll() {
+    var r = new XMLHttpRequest(), done = false;
+    var guard = setTimeout(function () { if (!done) { done = true; try { r.abort(); } catch (e) {} setTimeout(poll, 2000); } }, 40000);
+    r.onreadystatechange = function () {
+      if (r.readyState !== 4 || done) return;
+      done = true; clearTimeout(guard);
+      var d = null; try { d = JSON.parse(r.responseText); } catch (e) { d = null; }
+      if (d) { S = d; version = d.v; if (window.Sponsor) Sponsor.update(d.sponsorsRev || 0); if (window.DartFoto) DartFoto.sync(d, render); render(); setTimeout(poll, 50); } else setTimeout(poll, 2500);
+    };
+    r.open('GET', '/api/wait?v=' + version + '&_=' + new Date().getTime(), true); r.send();
+  }
+  function clock() { var d = new Date(), m = d.getMinutes(); el('clock').innerHTML = d.getHours() + ':' + (m < 10 ? '0' : '') + m; }
+  setInterval(clock, 15000); clock();
+  // Am Turnierende wechselt die Anzeige zwischen Siegerehrung und Turnierbaum
+  setInterval(function () { if (S && S.tournament && S.tournament.status === 'done' && S.podium) render(); }, 5000);
+  window.onresize = render;
+  if (window.Sponsor) Sponsor.onChange = render;
+  poll();
+})();
+</script>
+</body>
+</html>

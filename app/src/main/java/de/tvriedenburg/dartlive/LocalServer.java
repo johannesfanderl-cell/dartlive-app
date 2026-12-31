@@ -200,6 +200,11 @@ public class LocalServer {
         PAGES.put("/statistik", "statistik.html"); PAGES.put("/statistik-tv", "statistik-tv.html");
     }
 
+    private boolean exists(String name) {
+        if (WebUpdate.file(ctx, name) != null) return true;
+        try { ctx.getAssets().open(name).close(); return true; } catch (Exception e) { return false; }
+    }
+
     public WebResourceResponse intercept(Uri uri, String method) {
         if (!HOST.equals(uri.getHost())) return null;
         String path = uri.getPath();
@@ -215,13 +220,13 @@ public class LocalServer {
                         new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8)));
             }
             String file = PAGES.get(path);
-            if (file == null && path.matches("/[a-z0-9-]+")) {
-                // neue Seiten automatisch: /name -> name.html
-                try { ctx.getAssets().open(path.substring(1) + ".html").close(); file = path.substring(1) + ".html"; } catch (Exception ignored) { }
-            }
+            if (file == null && path.matches("/[a-z0-9-]+") && exists(path.substring(1) + ".html")) file = path.substring(1) + ".html"; // neue Seiten automatisch: /name -> name.html
+            if (file == null && path.matches("/[A-Za-z0-9_-]+\\.(js|png|svg|css|json|jpg|html)") && exists(path.substring(1))) file = path.substring(1); // neue Dateien
             if (file == null) return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", headers, new ByteArrayInputStream(new byte[0]));
-            InputStream in = ctx.getAssets().open(file);
-            String mime = file.endsWith(".svg") ? "image/svg+xml" : (file.endsWith(".png") ? "image/png" : (file.endsWith(".js") ? "application/javascript" : "text/html"));
+            // Automatisch geladene neuere Inhalte (WebUpdate) haben Vorrang vor den in der APK eingebauten
+            File upd = WebUpdate.file(ctx, file);
+            InputStream in = upd != null ? new FileInputStream(upd) : ctx.getAssets().open(file);
+            String mime = file.endsWith(".svg") ? "image/svg+xml" : (file.endsWith(".png") ? "image/png" : (file.endsWith(".jpg") ? "image/jpeg" : (file.endsWith(".js") ? "application/javascript" : (file.endsWith(".css") ? "text/css" : (file.endsWith(".json") ? "application/json" : "text/html")))));
             return new WebResourceResponse(mime, "utf-8", 200, "OK", headers, in);
         } catch (Exception e) {
             return new WebResourceResponse("text/plain", "utf-8", 500, "Error", headers, new ByteArrayInputStream(new byte[0]));

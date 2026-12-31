@@ -40,6 +40,9 @@ public class MainActivity extends Activity {
 
     private SharedPreferences prefs;
     private WebView web;
+    // Automatische Inhalts-Updates (nur Offline-/Demo-Modus)
+    private long startMs = System.currentTimeMillis(), lastCheck = 0;
+    private boolean updPending = false;
     private ScoreDisplay scoreDisplay;
     private DisplayManager displayManager;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -79,6 +82,7 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        WebUpdate.prepare(this);
         LocalServer.get(this);
         setContentView(web);
         hideSystemBars();
@@ -119,7 +123,41 @@ public class MainActivity extends Activity {
         return page.isEmpty() ? server() + "/m" + board() : server() + "/" + page;
     }
 
+    /** Im Offline-/Demo-Modus nach neuen Inhalten auf GitHub schauen (höchstens alle 3 Stunden). */
+    private void checkUpdate() {
+        if (!offline() || System.currentTimeMillis() - lastCheck < 3 * 3600 * 1000L) return;
+        lastCheck = System.currentTimeMillis();
+        WebUpdate.check(this, new WebUpdate.Done() {
+            @Override public void updated(String date) {
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (isFinishing()) return;
+                        if (System.currentTimeMillis() - startMs < 20000) {
+                            // kurz nach dem Start: gleich neu laden
+                            loadAll();
+                            Toast.makeText(MainActivity.this, "App aktualisiert", Toast.LENGTH_LONG).show();
+                        } else {
+                            // mitten in der Nutzung nicht stören – beim nächsten Öffnen der App neu laden
+                            updPending = true;
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (updPending && prefs.contains("board")) {
+            updPending = false;
+            loadAll();
+            Toast.makeText(this, "App aktualisiert", Toast.LENGTH_LONG).show();
+        } else if (prefs.contains("board")) checkUpdate();
+    }
+
     private void loadAll() {
+        checkUpdate();
         if (offline()) web.addJavascriptInterface(LocalServer.get(this), "DartLocal");
         else web.removeJavascriptInterface("DartLocal");
         open(web, inputUrl(), true);
@@ -258,6 +296,13 @@ public class MainActivity extends Activity {
         offlineBox.setChecked(offline());
         offlineBox.setPadding(0, dp(10), 0, dp(4));
         box.addView(offlineBox);
+        // Stand der Inhalte (automatisch aktualisiert im Modus ohne Server)
+        final android.widget.TextView webv = new android.widget.TextView(this);
+        String wd = WebUpdate.date(this);
+        webv.setText(wd.isEmpty() ? "Inhalte: Stand der App (werden ohne Server automatisch aus dem Internet aktualisiert)" : "Inhalte: automatisch aktualisiert, Stand " + wd);
+        webv.setTextSize(13);
+        webv.setPadding(0, dp(4), 0, dp(4));
+        box.addView(webv);
 
         TextView l2 = new TextView(this);
         l2.setText("\nAdresse des Servers (Raspberry Pi oder Chromebook), wenn mit Server:");

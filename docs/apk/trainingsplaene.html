@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<script src="/local.js"></script>
+<script src="/dartmeta.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>Trainingspläne – Dart Live</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #071d47; color: #fff; font-family: Arial, Helvetica, sans-serif; font-size: 16px; }
+button { font-family: inherit; font-size: inherit; cursor: pointer; border: 0; color: inherit; }
+#top { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: #0b2d6b; border-bottom: 2px solid #fff; }
+#top b { font-size: 19px; letter-spacing: 1px; text-transform: uppercase; } #top a { color: #b7d3ff; font-size: 14px; }
+#main { max-width: 800px; margin: 0 auto; padding: 14px 16px 60px; }
+h3 { font-size: 14px; color: #b7d3ff; text-transform: uppercase; letter-spacing: 1px; margin: 18px 0 8px; }
+.card { background: #0b2d6b; border: 1px solid #3f6fbf; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+.card.off { opacity: .55; }
+.btn { display: inline-block; padding: 11px 16px; border-radius: 7px; background: #fff; color: #071d47; font-weight: bold; margin: 4px 6px 4px 0; text-decoration: none; }
+.btn.sec { background: #10377f; color: #fff; border: 1px solid #3f6fbf; }
+.btn.gold { background: #c9a227; color: #071d47; }
+.btn.warn { background: #6b1d2d; color: #fff; }
+.btn.sm { padding: 7px 11px; font-size: 14px; }
+.note { color: #b7d3ff; font-size: 14px; margin: 6px 0; line-height: 1.4; }
+.msg { margin-top: 8px; font-weight: bold; min-height: 20px; } .msg.bad { color: #ffb3b3; } .msg.good { color: #8cff9e; }
+.pname { font-size: 20px; font-weight: bold; } .ptime { color: #ffd34d; font-size: 14px; margin-left: 6px; }
+ol.steps { margin: 8px 0 4px 22px; } ol.steps li { padding: 3px 0; }
+input.t, textarea.t { width: 100%; font-size: 16px; padding: 10px; border-radius: 8px; border: 2px solid #3f6fbf; background: #071d47; color: #fff; margin: 4px 0 10px; }
+label.l { display: block; font-size: 14px; color: #b7d3ff; margin-top: 6px; }
+.step { background: #10377f; border: 1px solid #3f6fbf; border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+.step .hd { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.step .hd b { font-size: 16px; } .step .hd span { white-space: nowrap; }
+.step .hd span button { width: 34px; height: 34px; border-radius: 6px; background: #071d47; border: 1px solid #3f6fbf; margin-left: 3px; font-size: 16px; }
+.opt { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 6px; font-size: 14px; }
+.opt > span { color: #b7d3ff; min-width: 130px; }
+.opt button { padding: 6px 10px; border-radius: 6px; background: #071d47; border: 1px solid #3f6fbf; font-size: 14px; }
+.opt button.on { background: #dfe6f0; color: #071d47; font-weight: bold; }
+.add { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.add button { padding: 9px 12px; border-radius: 8px; background: #071d47; border: 1px dashed #8cc4ff; font-size: 14px; }
+.sw { display: flex; align-items: center; gap: 10px; }
+</style>
+</head>
+<body>
+<div id="top"><b><img src="/logo.png" alt="" onerror="this.style.display='none'" style="height:1.7em;vertical-align:middle;margin:-.35em .5em -.3em 0">Trainingspläne</b><a href="/verwaltung">Verwaltung</a></div>
+<div id="main">Lade …</div>
+<script>
+(function () {
+  'use strict';
+  var M = window.DartMeta, D = { items: [], hideDefault: false }, edit = null, msg = '', good = false;
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function req(method, url, body, cb) {
+    var r = new XMLHttpRequest();
+    r.open(method, url + '?_=' + new Date().getTime(), true);
+    r.onreadystatechange = function () { if (r.readyState !== 4) return; var d = null; try { d = JSON.parse(r.responseText); } catch (e) {} cb(r.status >= 200 && r.status < 300 ? null : ((d && d.error) || 'Keine Verbindung'), d); };
+    if (body) { r.setRequestHeader('Content-Type', 'application/json'); r.send(body); } else r.send();
+  }
+  function load() { req('GET', '/api/x/plans', null, function (e, d) { if (!e && d) D = d; render(); }); }
+  function act(q, ok) {
+    req('POST', '/api/x/plans', JSON.stringify(q), function (e, d) {
+      if (e) { msg = e; good = false; render(); return; }
+      if (ok) ok(d); load();
+    });
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  function render() { $('main').innerHTML = edit ? editHTML() : listHTML(); }
+
+  function listHTML() {
+    var h = '<p class="note">Hier stellt der Trainer eigene Pläne aus den Vorgabe-Spielen zusammen. Sie erscheinen im Training unter „Training des Tages“ an allen Scheiben. Jeder Spieler sieht am Ende den Vergleich mit seinem eigenen Schnitt.</p>';
+    h += '<button class="btn gold" data-new="1">+ Neuer Plan</button>';
+    if (msg) h += '<div class="msg ' + (good ? 'good' : 'bad') + '">' + esc(msg) + '</div>';
+    h += '<h3>Vereinspläne (' + D.items.length + ')</h3>';
+    if (!D.items.length) h += '<div class="card"><p class="note">Noch keine eigenen Pläne.</p></div>';
+    for (var i = 0; i < D.items.length; i++) {
+      var p = D.items[i];
+      h += '<div class="card' + (p.on === false ? ' off' : '') + '"><div><span class="pname">' + esc(p.name) + '</span>' + (p.time ? '<span class="ptime">' + esc(p.time) + '</span>' : '') + (p.on === false ? ' <span class="note">(ausgeblendet)</span>' : '') + '</div>';
+      if (p.note) h += '<p class="note">' + esc(p.note) + '</p>';
+      h += '<ol class="steps">'; for (var s = 0; s < p.steps.length; s++) h += '<li>' + esc(M.stepLabel(p.steps[s])) + '</li>'; h += '</ol>';
+      h += '<button class="btn sec sm" data-edit="' + p.id + '">Bearbeiten</button><button class="btn sec sm" data-mv="' + p.id + '" data-dir="-1">▲</button><button class="btn sec sm" data-mv="' + p.id + '" data-dir="1">▼</button>' +
+        '<button class="btn sec sm" data-tg="' + p.id + '">' + (p.on === false ? 'Einblenden' : 'Ausblenden') + '</button><button class="btn warn sm" data-rm="' + p.id + '">Löschen</button></div>';
+    }
+    h += '<h3>Einstellungen</h3><div class="card"><div class="sw"><button class="btn ' + (D.hideDefault ? 'sec' : '') + ' sm" data-hd="0">Anzeigen</button><button class="btn ' + (D.hideDefault ? '' : 'sec') + ' sm" data-hd="1">Ausblenden</button>' +
+      '<span class="note">Mitgelieferte Pläne (Kurz, Standard, Finish-Fokus, Scoring) im Training</span></div></div>';
+    return h;
+  }
+
+  function editHTML() {
+    var h = '<h3>' + (edit.id ? 'Plan bearbeiten' : 'Neuer Plan') + '</h3><div class="card">';
+    h += '<label class="l">Name (z. B. „Dienstag – Doppel-Fokus“)</label><input class="t" id="pn" maxlength="40" value="' + esc(edit.name) + '">';
+    h += '<label class="l">Dauer (optional, z. B. „ca. 30 Min“)</label><input class="t" id="pt" maxlength="20" value="' + esc(edit.time) + '">';
+    h += '<label class="l">Hinweis für die Spieler (optional)</label><textarea class="t" id="pz" rows="2" maxlength="200">' + esc(edit.note) + '</textarea>';
+    h += '<h3>Übungen (' + edit.steps.length + '/12)</h3>';
+    if (!edit.steps.length) h += '<p class="note">Noch keine Übung – unten antippen zum Hinzufügen.</p>';
+    for (var i = 0; i < edit.steps.length; i++) {
+      var st = M.stepFill(edit.steps[i]), pg = M.planGame(st.game);
+      edit.steps[i] = st;
+      h += '<div class="step"><div class="hd"><b>' + (i + 1) + '. ' + esc(M.stepLabel(st)) + '</b><span><button data-su="' + i + '">▲</button><button data-sd="' + i + '">▼</button><button data-sx="' + i + '">✕</button></span></div>';
+      for (var k = 0; k < pg.o.length; k++) {
+        var o = pg.o[k]; if (!M.optActive(o, st.cfg)) continue;
+        h += '<div class="opt"><span>' + esc(o[1]) + '</span>';
+        for (var v = 0; v < o[2].length; v++) h += '<button data-so="' + i + '" data-k="' + o[0] + '" data-v="' + esc(o[2][v]) + '"' + (String(st.cfg[o[0]]) === String(o[2][v]) ? ' class="on"' : '') + '>' + esc(o[2][v]) + '</button>';
+        h += '</div>';
+      }
+      h += '</div>';
+    }
+    if (edit.steps.length < 12) {
+      h += '<p class="note" style="margin-top:12px">Übung hinzufügen:</p><div class="add">';
+      for (var g = 0; g < M.PLAN_GAMES.length; g++) h += '<button data-ad="' + M.PLAN_GAMES[g].game + '">+ ' + esc(M.PLAN_GAMES[g].name) + '</button>';
+      h += '</div>';
+    }
+    h += '</div>';
+    if (msg) h += '<div class="msg ' + (good ? 'good' : 'bad') + '">' + esc(msg) + '</div>';
+    h += '<button class="btn gold" data-save="1">Plan speichern</button><button class="btn sec" data-cancel="1">Abbrechen</button>';
+    return h;
+  }
+  function readForm() { if (!edit) return; edit.name = $('pn').value; edit.time = $('pt').value; edit.note = $('pz').value; }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target; while (t && t !== document.body && !(t.attributes && t.tagName === 'BUTTON')) t = t.parentNode;
+    if (!t || t === document.body) return;
+    function a(n) { return t.getAttribute(n); }
+    var id, i;
+    if (a('data-new')) { edit = { id: '', name: '', time: '', note: '', steps: [] }; msg = ''; render(); window.scrollTo(0, 0); return; }
+    if ((id = a('data-edit'))) { var p = D.items.filter(function (x) { return x.id === id; })[0]; if (p) { edit = clone(p); edit.time = edit.time || ''; edit.note = edit.note || ''; msg = ''; render(); window.scrollTo(0, 0); } return; }
+    if ((id = a('data-mv'))) { act({ action: 'move', id: id, dir: +a('data-dir') }); return; }
+    if ((id = a('data-tg'))) { act({ action: 'toggle', id: id }); return; }
+    if ((id = a('data-rm'))) { var pp = D.items.filter(function (x) { return x.id === id; })[0]; if (pp && confirm('Plan „' + pp.name + '“ löschen?')) act({ action: 'remove', id: id }); return; }
+    if (a('data-hd') !== null) { act({ action: 'settings', hideDefault: a('data-hd') === '1' }); return; }
+    if (!edit) return;
+    readForm();
+    if (a('data-ad')) { edit.steps.push(M.stepFill({ game: a('data-ad'), cfg: {} })); msg = ''; }
+    else if (a('data-su') !== null) { i = +a('data-su'); if (i > 0) { var x = edit.steps[i]; edit.steps[i] = edit.steps[i - 1]; edit.steps[i - 1] = x; } }
+    else if (a('data-sd') !== null) { i = +a('data-sd'); if (i < edit.steps.length - 1) { var y = edit.steps[i]; edit.steps[i] = edit.steps[i + 1]; edit.steps[i + 1] = y; } }
+    else if (a('data-sx') !== null) edit.steps.splice(+a('data-sx'), 1);
+    else if (a('data-so') !== null) { var v = a('data-v'); edit.steps[+a('data-so')].cfg[a('data-k')] = /^\d+$/.test(v) ? +v : v; }
+    else if (a('data-cancel')) { edit = null; msg = ''; }
+    else if (a('data-save')) {
+      act({ action: 'save', id: edit.id || undefined, name: edit.name, time: edit.time, note: edit.note, steps: edit.steps }, function () { msg = 'Plan „' + edit.name + '“ gespeichert ✔'; good = true; edit = null; });
+      return;
+    }
+    render();
+  }, false);
+  load();
+})();
+</script>
+</body>
+</html>

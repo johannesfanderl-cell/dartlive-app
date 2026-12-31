@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<script src="/local.js"></script>
+<script src="/foto.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>Verwaltung – Dart Live</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #071d47; color: #fff; font-family: Arial, Helvetica, sans-serif; font-size: 16px; }
+button { font-family: inherit; font-size: inherit; cursor: pointer; border: 0; }
+#top { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: #0b2d6b; border-bottom: 2px solid #fff; }
+#top b { font-size: 19px; letter-spacing: 1px; text-transform: uppercase; } #top a { color: #b7d3ff; font-size: 14px; }
+#main { max-width: 800px; margin: 0 auto; padding: 14px 16px 60px; }
+h3 { font-size: 14px; color: #b7d3ff; text-transform: uppercase; letter-spacing: 1px; margin: 18px 0 8px; }
+.card { background: #0b2d6b; border: 1px solid #3f6fbf; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+.btn { display: inline-block; padding: 11px 16px; border-radius: 7px; background: #fff; color: #071d47; font-weight: bold; margin: 4px 6px 4px 0; text-decoration: none; }
+.btn.sec { background: #10377f; color: #fff; border: 1px solid #3f6fbf; }
+.btn.warn { background: #6b1d2d; color: #fff; }
+.note { color: #b7d3ff; font-size: 14px; margin: 6px 0; line-height: 1.4; }
+.msg { margin-top: 8px; font-weight: bold; min-height: 20px; }
+.msg.bad { color: #ffb3b3; } .msg.good { color: #8cff9e; }
+table { width: 100%; border-collapse: collapse; } td { padding: 6px 4px; border-bottom: 1px solid #23498f; } td.r { text-align: right; font-weight: bold; }
+</style>
+</head>
+<body>
+<div id="top"><b><img src="/logo.png" alt="" onerror="this.style.display='none'" style="height:1.7em;vertical-align:middle;margin:-.35em .5em -.3em 0">Verwaltung</b><a href="/">Start</a></div>
+<div id="main">
+  <h3>Training</h3>
+  <div class="card">
+    <p class="note">Eigene Trainingspläne für den Verein zusammenstellen – sie erscheinen im Training unter „Training des Tages“.</p>
+    <a class="btn" href="/trainingsplaene">Trainingspläne verwalten</a>
+    <a class="btn" href="/ehrentafel?edit=1">Vereinsmeister eintragen</a>
+  </div>
+  <h3>Vereinsspieler</h3>
+  <div class="card">
+    <p class="note">Hier legst du alle Spieler mit <b>Vorname, Nachname und Spitzname</b> an. An den Tablets, im Training, bei Turnier, Liga und Strichliste erscheint der <b>Spitzname</b> zum Antippen.
+      Ohne Spitzname wird der Vorname genommen. <b>Gast 1 – Gast 4</b> stehen immer automatisch zur Auswahl.
+      Mit <b>📷</b> bekommt jeder Spieler ein Foto – es erscheint am Monitor neben dem Namen, bei der Spielervorstellung, beim Leg-Gewinn, auf dem Siegerpodest und im Profil.</p>
+    <input type="file" id="pfile" accept="image/*" style="display:none">
+    <div id="rcount" class="note"></div>
+    <div id="plist"></div>
+    <button class="btn sec" id="padd">+ Spieler hinzufügen</button>
+    <details style="margin:10px 0"><summary class="note" style="cursor:pointer"><b>Viele Spieler auf einmal einfügen</b> (z. B. aus Excel kopieren)</summary>
+      <p class="note">Eine Zeile pro Spieler: <b>Vorname;Nachname;Spitzname</b> – aus Excel kopierte Spalten (Tab) gehen auch. „Vorname Nachname“ ohne Spitzname geht ebenfalls.</p>
+      <textarea id="pbulk" rows="6" style="width:100%;font-size:16px;padding:10px;border-radius:8px;border:2px solid #3f6fbf;background:#0b2d6b;color:#fff" placeholder="Max;Mustermann;Maxi&#10;Erika;Musterfrau;Eri"></textarea>
+      <button class="btn sec" id="pbadd">In die Liste übernehmen</button>
+    </details>
+    <p class="note">Tipp: Den Spitznamen so wählen, wie bisher an den Tablets gespielt wurde – dann zählen alte und neue Spiele zusammen. Wird ein Spitzname später geändert, werden alle bisherigen Spiele und Trainings automatisch mit umbenannt.</p>
+    <button class="btn" id="rsave">Spielerliste speichern</button>
+    <div class="msg" id="m5"></div>
+  </div>
+  <div class="card">
+    <p class="note"><b>Statistik der Vereinsspieler</b> – antippen öffnet das Spielerprofil (X01-Statistik, Training, Trainingsbeteiligung, Challenge):</p>
+    <div id="rlinks" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+  </div>
+  <div class="card" id="mergecard" style="display:none">
+    <p class="note"><b>Alte Namen zusammenführen:</b> Diese Namen stehen in Spielen oder Trainings, sind aber kein Vereinsspieler (z. B. früher nur „Philipp“ getippt).
+      Wähle den passenden Vereinsspieler – dann zählen alle alten Spiele und Trainings in seiner Statistik. Gäste einfach so lassen.</p>
+    <table id="mergetab"></table>
+    <div class="msg" id="m6"></div>
+  </div>
+  <h3>Auswertung</h3>
+  <div class="card" id="xlcard">
+    <p class="note"><b>Excel-Auswertung:</b> Alle Spiele und Trainings als Excel-Datei – mit 3-Dart-Average je Spieler pro Tag, Woche und Monat, Übersicht je Spieler, allen Spielen am Tablet, allen Trainingsergebnissen, Training je Spiel und den Turnieren.</p>
+    <a class="btn" id="xl" href="/api/export.xlsx" download>Auswertung als Excel herunterladen</a>
+  </div>
+  <h3>Datensicherung</h3>
+  <div class="card">
+    <p class="note">Sichert alles: Spielstände, Turnier/Spieltag, Statistik, Trainings-Bestenliste, Vereinsliga, Strichliste und Anmeldelisten – in einer Datei.</p>
+    <div id="stats" class="note"></div>
+    <button class="btn" id="dl">Sicherung herunterladen</button>
+    <div class="msg" id="m1"></div>
+  </div>
+  <div class="card">
+    <p class="note"><b>Sicherung einspielen:</b> Ersetzt alle Daten auf diesem Gerät bzw. Server durch die Daten aus der Datei.</p>
+    <input type="file" id="file" style="display:none">
+    <button class="btn warn" id="up">Sicherung einspielen …</button>
+    <div class="msg" id="m2"></div>
+  </div>
+  <div class="card" id="auto">
+    <p class="note"><b>Automatisch:</b> Der Server am Chromebook speichert jeden Tag eine Sicherung im Ordner <code>dartlive/data/sicherungen</code> (die letzten 30 Tage).
+    Wenn du in den ChromeOS-Einstellungen den Ordner „Downloads“ für Linux freigibst, liegt zusätzlich eine Kopie in <b>Downloads/Dart-Sicherungen</b> – von dort kannst du sie z. B. in Google Drive ablegen.</p>
+  </div>
+  <div id="pi" style="display:none">
+  <h3>Server (Raspberry Pi)</h3>
+  <div class="card">
+    <p class="note" id="piinfo"></p>
+    <p class="note">Nach dem Spielabend den Pi hier ausschalten und erst dann den Stecker ziehen – so bleibt die Speicherkarte heil. Vorher wird automatisch eine Sicherung angelegt.</p>
+    <button class="btn warn" id="aus">Server ausschalten</button>
+    <div class="msg" id="m3"></div>
+  </div>
+  </div>
+  <div id="upd" style="display:none">
+  <h3>Programm aktualisieren</h3>
+  <div class="card">
+    <p class="note">Installiert: <b id="ver">–</b></p>
+    <p class="note"><b>1. Zuhause (mit Internet)</b> die Update-Datei aufs Handy, Tablet oder Chromebook laden:</p>
+    <a class="btn sec" id="dlupd" href="https://github.com/johannesfanderl-cell/dartlive-app/archive/refs/heads/main.zip" target="_blank" rel="noopener">Update-Datei herunterladen</a>
+    <p class="note">(Adresse zum Abtippen: <code>github.com/johannesfanderl-cell/dartlive-app</code> → „Code“ → „Download ZIP“ geht genauso.)</p>
+    <p class="note"><b>2. Im Vereins-WLAN</b> hier „Update einspielen …“ antippen und die Datei aus „Downloads“ wählen
+      (<code>dartlive-app-main.zip</code>). Die Daten bleiben erhalten, vorher wird automatisch gesichert.
+      Der Server startet danach neu – Tablets und Fernseher sind nach ca. 10 Sekunden wieder da.</p>
+    <input type="file" id="updfile" style="display:none">
+    <button class="btn" id="updbtn">Update einspielen …</button>
+    <button class="btn sec" id="back" style="display:none">Vorige Version wiederherstellen</button>
+    <div class="msg" id="m4"></div>
+  </div>
+  </div>
+  <h3>Spielabend</h3>
+  <div class="card"><a class="btn sec" href="/checkliste">Checkliste für den Spielabend</a></div>
+</div>
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function req(method, url, body, cb) {
+    var r = new XMLHttpRequest();
+    r.open(method, url + '?_=' + new Date().getTime(), true);
+    r.onreadystatechange = function () { if (r.readyState !== 4) return; var d = null; try { d = JSON.parse(r.responseText); } catch (e) {} cb(r.status >= 200 && r.status < 300 ? null : ((d && d.error) || 'Keine Verbindung'), d); };
+    if (body) { r.setRequestHeader('Content-Type', 'application/json'); r.send(body); } else r.send();
+  }
+  function msg(id, t, good) { $(id).innerHTML = t; $(id).className = 'msg ' + (good ? 'good' : 'bad'); }
+  function stats() {
+    req('GET', '/api/backup', null, function (e, b) {
+      if (e || !b) return;
+      var ex = b.extra || {};
+      $('stats').innerHTML = (b.matches || []).length + ' gespeicherte Spiele · ' + (b.results || []).length + ' Trainingsergebnisse · ' +
+        ((ex.drinks && ex.drinks.entries) ? ex.drinks.entries.length : 0) + ' Striche · ' + (b.live.tournament ? '1 Turnier/Spieltag' : 'kein Turnier');
+    });
+  }
+  if (window.DartLokal) { $('auto').style.display = 'none'; $('xlcard').style.display = 'none'; } // Excel nur über den Server (Pi)
+  req('GET', '/api/system', null, function (e, d) {
+    if (e || !d || !d.pi) return;
+    $('pi').style.display = 'block';
+    $('auto').innerHTML = '<p class="note"><b>Automatisch:</b> Der Server speichert jeden Tag eine Sicherung im Ordner <code>dartlive/data/sicherungen</code> (die letzten 30 Tage). Lade ab und zu oben eine Sicherung herunter und lege sie z. B. in Google Drive ab.</p>';
+    var h = Math.floor(d.uptime / 3600), m = Math.floor(d.uptime % 3600 / 60);
+    $('piinfo').innerHTML = 'Läuft seit ' + h + ' Std. ' + m + ' Min. · Uhrzeit am Server: ' + new Date(d.time).toLocaleString('de-DE');
+  });
+  // ---- Vereinsspieler (Vorname, Nachname, Spitzname)
+  var people = [], dirtyP = false;
+  function pRow(x, i) {
+    var st = 'font-size:16px;padding:9px 10px;border-radius:6px;border:2px solid #3f6fbf;background:#fff;color:#071d47;min-width:0';
+    return '<div class="prw" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid #23498f">' +
+      '<input data-pi="' + i + '" data-pf="first" value="' + esc(x.first) + '" placeholder="Vorname" style="' + st + ';flex:1 1 40%">' +
+      '<input data-pi="' + i + '" data-pf="last" value="' + esc(x.last) + '" placeholder="Nachname" style="' + st + ';flex:1 1 40%">' +
+      phBtn(x, i) +
+      '<input data-pi="' + i + '" data-pf="nick" value="' + esc(x.nick) + '" placeholder="Spitzname (Tablet)" maxlength="24" style="' + st + ';flex:1 1 45%;font-weight:bold;border-color:#c9a227">' +
+      '<button data-pdel="' + i + '" title="entfernen" style="flex:0 0 auto;width:40px;height:40px;border-radius:20px;border:0;background:#6b1d2d;color:#fff;font-size:18px">✕</button>' + (openPh === i ? phPanel(x, i) : '') + '</div>';
+  }
+  // ---- Spielerfotos: Bild wird im Gerät quadratisch zugeschnitten und verkleinert (320 × 320), dann auf dem Pi gespeichert
+  var openPh = -1, phFor = -1;
+  function phSrc(x) { return x && x.id && window.DartFoto ? DartFoto.byPid(x.id) : ''; }
+  function phBtn(x, i) {
+    var s = phSrc(x);
+    return '<button data-pph="' + i + '" title="Foto" style="flex:0 0 auto;width:44px;height:44px;border-radius:22px;border:2px solid #c9a227;background:#0b2d6b;color:#fff;font-size:20px;padding:0;overflow:hidden">' +
+      (s ? '<img src="' + s + '" alt="" data-pph="' + i + '" style="width:100%;height:100%;object-fit:cover;display:block">' : '📷') + '</button>';
+  }
+  function phPanel(x, i) {
+    var s = phSrc(x), b = 'font-size:16px;padding:10px 14px;border-radius:8px;border:0;font-weight:bold;margin:4px 6px 0 0';
+    return '<div style="flex:1 1 100%;display:flex;align-items:center;gap:12px;background:#0b2d6b;border:1px solid #3f6fbf;border-radius:10px;padding:10px;margin-top:4px">' +
+      (s ? '<img src="' + s + '" alt="" style="width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid #c9a227;flex:0 0 auto">' : '') +
+      '<div><div class="note" style="margin:0 0 4px">' + (s ? 'Foto von <b>' + esc(x.nick || x.first) + '</b>' : 'Noch kein Foto für <b>' + esc(x.nick || x.first) + '</b>') + '</div>' +
+      '<button data-phnew="' + i + '" style="' + b + ';background:#fff;color:#071d47">' + (s ? 'Neues Foto' : 'Foto wählen') + '</button>' +
+      (s ? '<button data-phdel="' + i + '" style="' + b + ';background:#6b1d2d;color:#fff">Foto löschen</button>' : '') +
+      '<button data-phx="1" style="' + b + ';background:#10377f;color:#fff;border:1px solid #3f6fbf">Fertig</button></div></div>';
+  }
+  function phSend(i, data) {
+    var x = people[i]; if (!x || !x.id) return;
+    msg('m5', data ? 'Foto wird gespeichert …' : 'Foto wird gelöscht …', true);
+    req('PUT', '/api/photo', JSON.stringify({ id: x.id, data: data || '' }), function (e, d) {
+      if (e || !d || !d.ok) return msg('m5', (d && d.error) || e || 'Foto speichern hat nicht geklappt');
+      req('GET', '/api/state', null, function (e2, st) {
+        if (window.DartFoto && st) DartFoto.sync(st, function () { readPeople(); drawPeople(); });
+        msg('m5', data ? 'Foto von „' + esc(x.nick || x.first) + '“ gespeichert ✔' : 'Foto gelöscht ✔', true);
+      });
+    });
+  }
+  function phResize(file, cb) {
+    var url = (window.URL || window.webkitURL).createObjectURL(file), im = new Image();
+    im.onload = function () {
+      var w = im.naturalWidth, h = im.naturalHeight, z = Math.min(w, h), N = 320;
+      var c = document.createElement('canvas'); c.width = N; c.height = N;
+      var g = c.getContext('2d');
+      // Mittig zuschneiden, bei Hochformat etwas weiter oben (dort ist meist das Gesicht)
+      var sx = (w - z) / 2, sy = h > w ? (h - z) * 0.25 : (h - z) / 2;
+      g.drawImage(im, sx, sy, z, z, 0, 0, N, N);
+      try { (window.URL || window.webkitURL).revokeObjectURL(url); } catch (e) {}
+      cb(c.toDataURL('image/jpeg', 0.85));
+    };
+    im.onerror = function () { cb(null); };
+    im.src = url;
+  }
+  $('pfile').onchange = function () {
+    var f = this.files && this.files[0], i = phFor; this.value = '';
+    if (!f || i < 0) return;
+    phResize(f, function (d) { if (!d) return msg('m5', 'Das Bild konnte nicht gelesen werden.'); phSend(i, d); });
+  };
+  function drawPeople() {
+    var h = '';
+    for (var i = 0; i < people.length; i++) h += pRow(people[i], i);
+    $('plist').innerHTML = h || '<p class="note">Noch keine Spieler – über „+ Spieler hinzufügen“ anlegen.</p>';
+  }
+  function readPeople() {
+    var ins = $('plist').getElementsByTagName('input');
+    for (var i = 0; i < ins.length; i++) { var k = +ins[i].getAttribute('data-pi'), f = ins[i].getAttribute('data-pf'); if (people[k]) people[k][f] = ins[i].value.replace(/^\s+|\s+$/g, ''); }
+  }
+  // Zeile aus Excel/Text: „Vorname;Nachname;Spitzname“, Tab-getrennt oder „Vorname Nachname“
+  function parseLine(l) {
+    var c = l.split(/\t|;/).map(function (x) { return x.replace(/^\s+|\s+$/g, ''); }).filter(function (x, k, a) { return x || k < a.length - 1; });
+    if (!c.length || !c.join('')) return null;
+    if (c.length >= 3) return { first: c[0], last: c[1], nick: c[2] };
+    if (c.length === 2) return c[0].indexOf(' ') > 0 ? { first: c[0].split(' ')[0], last: c[0].split(' ').slice(1).join(' '), nick: c[1] } : { first: c[0], last: c[1], nick: '' };
+    var m = /^([^,]+),\s*(.+)$/.exec(c[0]); if (m) return { first: m[2], last: m[1], nick: '' };
+    var w = c[0].split(/\s+/); return { first: w[0], last: w.slice(1).join(' '), nick: '' };
+  }
+  function loadRoster() {
+    req('GET', '/api/state', null, function (e, d) {
+      if (e || !d) return;
+      var r = d.roster || [];
+      if (window.DartFoto) DartFoto.sync(d, function () { if (!dirtyP) { readPeople(); drawPeople(); } });
+      if (!dirtyP) { people = (d.people && d.people.length ? d.people : r.map(function (n, i) { return { id: 'p' + i, nick: n, first: '', last: '' }; })).map(function (x) { return { id: x.id, first: x.first || '', last: x.last || '', nick: x.nick || '' }; }); drawPeople(); }
+      $('rcount').innerHTML = r.length ? '<b>' + r.length + ' Spieler</b> gespeichert (dazu Gast 1–4).' : 'Noch keine Vereinsspieler gespeichert.';
+      var lk = '';
+      for (var i = 0; i < r.length; i++) lk += '<a href="/profil?name=' + encodeURIComponent(r[i]) + '" style="padding:8px 12px;border-radius:18px;background:#10377f;border:1px solid #3f6fbf;color:#fff;text-decoration:none;font-size:15px">' + esc(r[i]) + '</a>';
+      $('rlinks').innerHTML = lk || '<span class="note">Erst die Spielerliste speichern.</span>';
+      loadMerge(r);
+    });
+  }
+  $('plist').oninput = function () { dirtyP = true; };
+  $('plist').onclick = function (ev) {
+    var t = ev.target, ga = function (a) { return t.getAttribute ? t.getAttribute(a) : null; };
+    if (ga('data-pph') !== null) {
+      readPeople(); var pi = +ga('data-pph');
+      if (!people[pi].id || dirtyP) return msg('m5', 'Bitte zuerst „Spielerliste speichern“ – danach kann das Foto hinzugefügt werden.');
+      openPh = openPh === pi ? -1 : pi; drawPeople();
+      if (openPh >= 0 && !phSrc(people[pi])) { phFor = pi; $('pfile').click(); }
+      return;
+    }
+    if (ga('data-phnew') !== null) { phFor = +ga('data-phnew'); $('pfile').click(); return; }
+    if (ga('data-phdel') !== null) { readPeople(); var di = +ga('data-phdel'); if (confirm('Foto von „' + (people[di].nick || people[di].first) + '“ löschen?')) phSend(di, ''); return; }
+    if (ga('data-phx') !== null) { readPeople(); openPh = -1; drawPeople(); return; }
+    var k = ga('data-pdel'); if (k === null || k === undefined) return;
+    readPeople(); var x = people[+k];
+    if ((x.first || x.nick) && !confirm('„' + (x.nick || x.first) + '“ aus der Liste entfernen? (Bisherige Spiele bleiben gespeichert.)')) return;
+    people.splice(+k, 1); openPh = -1; dirtyP = true; drawPeople();
+  };
+  $('padd').onclick = function () { readPeople(); people.push({ id: '', first: '', last: '', nick: '' }); dirtyP = true; drawPeople(); var ins = $('plist').getElementsByTagName('input'); if (ins.length) ins[ins.length - 3].focus(); };
+  $('pbadd').onclick = function () {
+    readPeople(); var lines = $('pbulk').value.split(/\n/), n = 0;
+    for (var i = 0; i < lines.length; i++) { var x = parseLine(lines[i]); if (x) { x.id = ''; people.push(x); n++; } }
+    $('pbulk').value = ''; dirtyP = true; drawPeople();
+    msg('m5', n + ' Spieler übernommen – prüfen und dann „Spielerliste speichern“.', true);
+  };
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  // Namen aus Spielen/Trainings, die (noch) keinem Vereinsspieler entsprechen
+  function loadMerge(roster) {
+    var got = 0, ms = [], rs = [];
+    function done() {
+      if (++got < 2) return;
+      var inR = {}, cnt = {}, disp = {}, i;
+      roster.forEach(function (n) { inR[n.toLowerCase()] = 1; });
+      function add(n) { n = String(n || ''); if (!n || n.indexOf('/') >= 0) return; var k = n.toLowerCase(); if (inR[k]) return; cnt[k] = (cnt[k] || 0) + 1; disp[k] = n; }
+      ms.forEach(function (m) { (m.players || []).forEach(function (p) { add(p.name); }); });
+      rs.forEach(function (r) { add(r.name); });
+      var keys = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; });
+      if (!keys.length || !roster.length) { $('mergecard').style.display = 'none'; return; }
+      var h = '';
+      for (i = 0; i < keys.length; i++) {
+        var nm = disp[keys[i]], first = nm.split(' ')[0].toLowerCase(), opts = '<option value="">– Vereinsspieler wählen –</option>';
+        for (var j = 0; j < roster.length; j++) {
+          var sel = roster[j].toLowerCase().indexOf(first) === 0 && roster.filter(function (x) { return x.toLowerCase().indexOf(first) === 0; }).length === 1;
+          opts += '<option' + (sel ? ' selected' : '') + '>' + esc(roster[j]) + '</option>';
+        }
+        h += '<tr><td><b>' + esc(nm) + '</b><br><span class="note">' + cnt[keys[i]] + '× gespielt</span></td><td><select data-from="' + esc(nm) + '" style="font-size:15px;padding:6px;max-width:170px">' + opts + '</select></td><td class="r"><button class="btn sec" data-merge="' + esc(nm) + '" style="width:auto;margin:0;padding:8px 10px">Zusammen­führen</button></td></tr>';
+      }
+      $('mergetab').innerHTML = h; $('mergecard').style.display = '';
+    }
+    req('GET', '/api/matches', null, function (e, d) { ms = (d && d.matches) || []; done(); });
+    req('GET', '/api/results', null, function (e, d) { rs = (d && d.results) || []; done(); });
+  }
+  $('mergetab').onclick = function (ev) {
+    var from = ev.target.getAttribute && ev.target.getAttribute('data-merge'); if (!from) return;
+    var sels = $('mergetab').getElementsByTagName('select'), to = '';
+    for (var i = 0; i < sels.length; i++) if (sels[i].getAttribute('data-from') === from) to = sels[i].value;
+    if (!to) return msg('m6', 'Bitte zuerst den Vereinsspieler wählen.');
+    if (!confirm('Alle Spiele und Trainings von „' + from + '“ auf „' + to + '“ übertragen?')) return;
+    req('POST', '/api/rename', JSON.stringify({ from: from, to: to }), function (e, d) {
+      if (e || !d || !d.ok) return msg('m6', e || 'Hat nicht geklappt');
+      msg('m6', '„' + from + '“ → „' + to + '“: ' + d.matches + ' Spiele, ' + d.results + ' Trainings übertragen ✔', true); loadRoster();
+    });
+  };
+  $('rsave').onclick = function () {
+    readPeople();
+    var list = people.filter(function (x) { return x.first || x.last || x.nick; }), seen = {}, dup = [];
+    for (var i = 0; i < list.length; i++) { var nk = (list[i].nick || list[i].first || list[i].last).toLowerCase(); if (seen[nk]) dup.push(list[i].nick || list[i].first); seen[nk] = 1; }
+    if (dup.length) return msg('m5', 'Spitzname doppelt: ' + esc(dup.join(', ')) + ' – bitte unterschiedliche Spitznamen vergeben.');
+    req('PUT', '/api/roster', JSON.stringify({ people: list }), function (e, d) {
+      if (e || !d || !d.ok) return msg('m5', (d && d.error) || e || 'Speichern hat nicht geklappt');
+      dirtyP = false;
+      msg('m5', d.count + ' Spieler gespeichert ✔' + (d.renamed ? ' · ' + d.renamed + ' alte Spiele/Trainings auf den neuen Spitznamen umbenannt' : ''), true); loadRoster();
+    });
+  };
+  loadRoster();
+
+  // ---- Programm aktualisieren
+  function showVersion() {
+    req('GET', '/api/update/version', null, function (e, d) {
+      if (e || !d || window.DartLokal) return;
+      $('upd').style.display = 'block';
+      $('ver').innerHTML = d.version ? d.version : 'unbekannt (vor Einführung der Update-Funktion)';
+      $('back').style.display = d.previous ? '' : 'none';
+      $('back').title = d.previous ? 'Zurück zu: ' + d.previous : '';
+    });
+  }
+  function waitRestart(text) {
+    var t0 = new Date().getTime(), n = 0;
+    (function poll() {
+      n++;
+      msg('m4', text + ' Server startet neu' + new Array(n % 4 + 1).join(' .'), true);
+      setTimeout(function () {
+        req('GET', '/api/system', null, function (e) {
+          if (!e && new Date().getTime() - t0 > 2500) { msg('m4', text + ' Server läuft wieder. ✔', true); showVersion(); return; }
+          if (new Date().getTime() - t0 > 90000) return msg('m4', text + ' Der Server meldet sich nicht – bitte am Chromebook „dart“ neu starten bzw. den Pi aus- und wieder einstecken.');
+          poll();
+        });
+      }, 1500);
+    })();
+  }
+  function sendUpdate(url, body, label) {
+    var r = new XMLHttpRequest();
+    r.open('POST', url, true);
+    r.setRequestHeader('Content-Type', 'application/octet-stream');
+    if (r.upload) r.upload.onprogress = function (ev) { if (ev.lengthComputable) msg('m4', 'Wird übertragen … ' + Math.round(ev.loaded / ev.total * 100) + ' %', true); };
+    r.onreadystatechange = function () {
+      if (r.readyState !== 4) return;
+      var d = null; try { d = JSON.parse(r.responseText); } catch (e) {}
+      if (r.status !== 200 || !d || !d.ok) return msg('m4', (d && d.error) || 'Keine Verbindung zum Server');
+      waitRestart(label + (d.version ? ' (Version ' + d.version + ').' : '.'));
+    };
+    msg('m4', 'Wird übertragen …', true);
+    r.send(body);
+  }
+  $('updbtn').onclick = function () { $('updfile').value = ''; $('updfile').click(); };
+  $('updfile').onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    if (!confirm('Update aus „' + f.name + '“ jetzt einspielen? Der Server startet danach neu (laufende Spiele bleiben erhalten).')) return;
+    sendUpdate('/api/update', f, 'Update eingespielt');
+  };
+  $('back').onclick = function () {
+    if (!confirm('Zur vorigen Version zurückkehren (' + ($('back').title.replace('Zurück zu: ', '') || '?') + ')?')) return;
+    sendUpdate('/api/update/zurueck', '', 'Vorige Version wiederhergestellt');
+  };
+  showVersion();
+
+  $('aus').onclick = function () {
+    if (!confirm('Server jetzt ausschalten? Danach funktionieren Tablets und Fernseher erst wieder, wenn der Pi neu eingesteckt wird.')) return;
+    req('POST', '/api/system/aus', '{}', function (e) {
+      if (e) return msg('m3', e);
+      msg('m3', 'Der Server schaltet sich aus. Wenn die grüne Lampe am Pi nicht mehr blinkt (ca. 20 Sekunden), kannst du den Stecker ziehen.', true);
+    });
+  };
+  $('dl').onclick = function () {
+    req('GET', '/api/backup', null, function (e, b) {
+      if (e) return msg('m1', e);
+      var name = 'dartlive-sicherung-' + new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-') + '.json', txt = JSON.stringify(b);
+      if (window.DartApp && window.DartApp.saveFile) {
+        var res = window.DartApp.saveFile(name, txt);
+        return msg('m1', res === 'ok' ? 'Gespeichert in „Downloads“: ' + name : 'Speichern fehlgeschlagen: ' + res, res === 'ok');
+      }
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+      a.download = name; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+      msg('m1', 'Sicherung heruntergeladen: ' + name, true);
+    });
+  };
+  $('up').onclick = function () { $('file').value = ''; $('file').click(); };
+  $('file').onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var b; try { b = JSON.parse(rd.result); } catch (e) { return msg('m2', 'Die Datei ist keine gültige Sicherung.'); }
+      if (!confirm('Alle aktuellen Daten durch die Sicherung vom ' + (b.date ? new Date(b.date).toLocaleString('de-DE') : '?') + ' ersetzen?')) return;
+      req('POST', '/api/restore', rd.result, function (e, d) {
+        if (e) return msg('m2', e);
+        msg('m2', 'Sicherung eingespielt: ' + d.matches + ' Spiele, ' + d.results + ' Trainingsergebnisse.', true); stats();
+      });
+    };
+    rd.readAsText(f);
+  };
+  stats();
+})();
+</script>
+</body>
+</html>
