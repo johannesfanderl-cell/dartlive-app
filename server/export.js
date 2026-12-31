@@ -120,29 +120,29 @@ function build(data) {
   perSheet('Ø pro Jahr', 'Jahr', function (d) { const k = String(d.getFullYear()); return { key: k, sort: k, cell: d.getFullYear() }; }, { head: [], cells: function () { return []; } });
 
   // 5) Alle Spiele am Tablet
-  function modeOf(m) { return (m.start || '') + (m.doubleOut === false ? ' SO' : ' DO') + (m.legsToWin ? ' · FT' + m.legsToWin : ''); }
+  function modeOf(m) { return (m.start || '') + (m.doubleOut === false ? ' SO' : ' DO') + (m.setsToWin ? ' · FT' + m.setsToWin + ' Sets à FT' + m.legsToWin + ' Legs' : (m.legsToWin ? ' · FT' + m.legsToWin : '')); }
   function dateCols(d) { const w = isoWeek(d); return [w.w, MON[d.getMonth()], d.getFullYear()]; }
-  const sp = [H(['Datum', 'KW', 'Monat', 'Jahr', 'Scheibe', 'Art', 'Modus', 'Spieler', 'Gegner', 'Legs', 'Legs Gegner', 'Gewonnen', 'Darts', 'Punkte', '3-Dart-Ø', 'First 9 Ø', '100+', '140+', '180', 'High Finish', 'Bestes Leg', 'Darts aufs Doppel', 'Checkouts', 'Checkout-Quote %', 'Turnierrunde'])];
+  const sp = [H(['Datum', 'KW', 'Monat', 'Jahr', 'Scheibe', 'Art', 'Modus', 'Spieler', 'Gegner', 'Sets', 'Sets Gegner', 'Legs', 'Legs Gegner', 'Gewonnen', 'Darts', 'Punkte', '3-Dart-Ø', 'First 9 Ø', '100+', '140+', '180', 'High Finish', 'Bestes Leg', 'Darts aufs Doppel', 'Checkouts', 'Checkout-Quote %', 'Turnierrunde'])];
   rows.forEach(function (r) {
     const m = r.m, p = r.p;
     sp.push([{ v: r.d, s: 'd' }].concat(dateCols(r.d)).concat([m.board || null, r.kind, modeOf(m), r.name, r.opp,
-      p.legs || 0, r.o.legs || 0, r.won ? 'Ja' : 'Nein', p.darts || 0, p.sum || 0, { v: avg(p.sum || 0, p.darts || 0), s: 'f1' }, { v: p.f9n ? r1(p.f9s / p.f9n) : null, s: 'f1' },
+      m.setsToWin ? p.sets || 0 : null, m.setsToWin ? r.o.sets || 0 : null, p.legs || 0, r.o.legs || 0, r.won ? 'Ja' : 'Nein', p.darts || 0, p.sum || 0, { v: avg(p.sum || 0, p.darts || 0), s: 'f1' }, { v: p.f9n ? r1(p.f9s / p.f9n) : null, s: 'f1' },
       p.c100 || 0, p.c140 || 0, p.c180 || 0, p.hf || null, p.bl || null, p.dq ? p.dd || 0 : null, p.dq ? p.dco || 0 : null, p.dq ? pct(p.dco || 0, p.dd || 0) : null, m.tlabel || null]));
   });
-  sheets.push({ name: 'Spiele', cols: [17, 6, 11, 7, 8, 12, 15, 20, 20, 6, 11, 10, 7, 8, 9, 10, 6, 6, 6, 11, 11, 17, 10, 17, 20], rows: sp });
+  sheets.push({ name: 'Spiele', cols: [17, 6, 11, 7, 8, 12, 15, 20, 20, 6, 11, 6, 11, 10, 7, 8, 9, 10, 6, 6, 6, 11, 11, 17, 10, 17, 20], rows: sp });
 
   // X-01-Spiele je Variante (Startpunkte, Double/Single Out, First to, Art)
   const xv = {};
   single.forEach(function (r) {
-    const id = r.k + '|' + r.m.start + '|' + (r.m.doubleOut === false ? 'SO' : 'DO') + '|' + (r.m.legsToWin || '') + '|' + r.kind;
-    const e = xv[id] || (xv[id] = { k: r.k, start: r.m.start, out: r.m.doubleOut === false ? 'Single Out' : 'Double Out', ft: r.m.legsToWin || null, kind: r.kind, n: 0, won: 0, sum: 0, darts: 0 });
+    const id = r.k + '|' + r.m.start + '|' + (r.m.doubleOut === false ? 'SO' : 'DO') + '|' + (r.m.legsToWin || '') + '|' + (r.m.setsToWin || '') + '|' + r.kind;
+    const e = xv[id] || (xv[id] = { k: r.k, start: r.m.start, out: r.m.doubleOut === false ? 'Single Out' : 'Double Out', ft: r.m.legsToWin || null, sets: r.m.setsToWin || null, kind: r.kind, n: 0, won: 0, sum: 0, darts: 0 });
     e.n++; if (r.won) e.won++; e.sum += r.p.sum || 0; e.darts += r.p.darts || 0;
   });
-  const xvl = [H(['Spieler', 'Startpunkte', 'Out', 'First to (Legs)', 'Art', 'Anzahl', 'Siege', 'Niederlagen', 'Sieg-%', '3-Dart-Ø'])];
+  const xvl = [H(['Spieler', 'Startpunkte', 'Out', 'First to (Legs)', 'First to (Sets)', 'Art', 'Anzahl', 'Siege', 'Niederlagen', 'Sieg-%', '3-Dart-Ø'])];
   Object.keys(xv).map(function (id) { return xv[id]; }).sort(function (a, b) { return disp[a.k].localeCompare(disp[b.k], 'de') || (a.start - b.start) || ((a.ft || 0) - (b.ft || 0)); }).forEach(function (e) {
-    xvl.push([disp[e.k], e.start || null, e.out, e.ft, e.kind, e.n, e.won, e.n - e.won, pct(e.won, e.n), { v: avg(e.sum, e.darts), s: 'f1' }]);
+    xvl.push([disp[e.k], e.start || null, e.out, e.ft, e.sets, e.kind, e.n, e.won, e.n - e.won, pct(e.won, e.n), { v: avg(e.sum, e.darts), s: 'f1' }]);
   });
-  sheets.push({ name: 'X-01 je Variante', cols: [22, 12, 12, 15, 14, 8, 8, 12, 8, 10], rows: xvl });
+  sheets.push({ name: 'X-01 je Variante', cols: [22, 12, 12, 15, 15, 14, 8, 8, 12, 8, 10], rows: xvl });
 
   // Beste Legs: Darts je gewonnenem Leg, Top 10 je Spieler (ältere Spiele: nur das beste Leg des Spiels)
   const legs = {};

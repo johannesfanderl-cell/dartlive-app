@@ -225,10 +225,10 @@ function createCore(storage) {
     const i = archive.findIndex(function (a) { return a.mid === b.mid; });
     if (b.status === 'done') {
       const rec = {
-        mid: b.mid, date: new Date().toISOString(), started: b.started || null, board: n, start: b.start, legsToWin: b.legsToWin, doubleOut: b.doubleOut,
+        mid: b.mid, date: new Date().toISOString(), started: b.started || null, board: n, start: b.start, legsToWin: b.legsToWin, setsToWin: b.setsToWin || undefined, doubleOut: b.doubleOut,
         winner: b.winner, tmatch: b.tmatch || null, tlabel: b.tlabel || null, league: b.league || null, doubles: !!b.doubles,
         handicap: !!b.handicap,
-        players: b.players.map(function (p) { return { name: p.name, start: p.start || b.start, legs: p.legs, sum: p.sum || 0, darts: p.darts || 0, visits: p.visits || 0, c100: p.c100 || 0, c140: p.c140 || 0, c180: p.c180 || 0, hf: p.hf || 0, bl: p.bl || 0, f9s: p.f9s || 0, f9n: p.f9n || 0,
+        players: b.players.map(function (p) { return { name: p.name, start: p.start || b.start, legs: b.setsToWin ? (p.lt || 0) : p.legs, sets: b.setsToWin ? p.sets || 0 : undefined, sum: p.sum || 0, darts: p.darts || 0, visits: p.visits || 0, c100: p.c100 || 0, c140: p.c140 || 0, c180: p.c180 || 0, hf: p.hf || 0, bl: p.bl || 0, f9s: p.f9s || 0, f9n: p.f9n || 0,
           // ab Version 30.12.2026: jede Aufnahme (Punkte), Darts je gewonnenem Leg, Doppelquote
           vs: Array.isArray(p.vs) ? p.vs.slice(0, 400) : undefined, lg: Array.isArray(p.lg) ? p.lg.slice(0, 40) : undefined,
           dq: b.dq ? true : undefined, dd: b.dq ? p.dd || 0 : undefined, dco: b.dq ? p.dco || 0 : undefined, db: b.dq && p.db ? p.db : undefined }; })

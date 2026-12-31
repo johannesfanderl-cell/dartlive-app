@@ -116,6 +116,7 @@ table.duo2 .nm.mc { text-align: center; padding: 0 2.6em; }
 .lgb.lo { left: 0.4em; } .lgb.ro { right: 0.4em; }
 .lgb small { display: block; font-size: 0.75em; letter-spacing: 0.08em; opacity: 0.8; font-weight: bold; }
 .lgb b { display: block; font-size: 2.6em; margin-top: 0.05em; }
+.lgb.st2 b { font-size: 1.7em; margin-bottom: 0.15em; }
 table.duo2.n3 .lgb b, table.duo2.n4 .lgb b { font-size: 1.8em; }
 table.duo2.n3 .nm.mc, table.duo2.n4 .nm.mc { padding: 0 2.1em; }
 /* 2 Spieler: Name und Rest zur Bildschirmmitte hin, Legs bleiben außen */
@@ -308,9 +309,9 @@ small.pc { font-size: 0.6em; color: #b7d3ff; font-weight: normal; }
     var b = (state && state.boards && state.boards[n]) || { status: 'idle' };
     var h = '<div class="pn" id="pn' + n + '">';
     var info = '';
-    if (b.status === 'play') info = 'Leg ' + b.leg + ' · FT' + b.legsToWin + ' · ' + b.start + (b.doubleOut ? ' DO' : '');
+    if (b.status === 'play') info = (b.setsToWin ? 'Set ' + b.set + ' · Leg ' + b.legInSet + ' · FT' + b.setsToWin + ' Sets' : 'Leg ' + b.leg + ' · FT' + b.legsToWin) + ' · ' + b.start + (b.doubleOut ? ' DO' : '');
     var showIntro = b.status === 'play' && b.players && intro[n] && intro[n] > new Date().getTime();
-    if (showIntro) info = (b.tlabel || 'Spiel') + ' · First to ' + b.legsToWin;
+    if (showIntro) info = (b.tlabel || 'Spiel') + ' · First to ' + (b.setsToWin ? b.setsToWin + ' Sets' : b.legsToWin);
     h += '<div class="hd"><b>Scheibe ' + n + '</b><span>' + (esc(info) || '&nbsp;') + '</span></div>';
     if (showIntro) {
       h += introBlock(n, b);
@@ -340,7 +341,7 @@ small.pc { font-size: 0.6em; color: #b7d3ff; font-weight: normal; }
       for (var d = 0; d < nd; d++) {
         var q = b.players[d];
         h += '<td class="' + (d < nd - 1 ? 'l' : 'r') + (b.turn === d ? ' on' : '') + '">' +
-          '<div class="nm">' + (b.turn === d ? '&#9654; ' : '') + (window.DartFoto ? DartFoto.img(q.name) : '') + esc(q.name) + '<i>Legs ' + q.legs + '</i></div>' +
+          '<div class="nm">' + (b.turn === d ? '&#9654; ' : '') + (window.DartFoto ? DartFoto.img(q.name) : '') + esc(q.name) + '<i>' + (b.setsToWin ? 'Sets ' + (q.sets || 0) + ' · ' : '') + 'Legs ' + q.legs + '</i></div>' +
           '<div class="rm">' + q.rem + '</div>' +
           '<div class="st">&Oslash; ' + avg(q) + lastOf(q, nd > 2 ? 3 : 6) + '</div></td>';
       }
@@ -351,7 +352,7 @@ small.pc { font-size: 0.6em; color: #b7d3ff; font-weight: normal; }
       for (var i = 0; i < npl; i++) {
         var p = b.players[i];
         h += '<div class="pb' + (b.turn === i ? ' on' : '') + '"><div class="pbi">' +
-          '<div class="nm"><i>' + p.legs + '</i>' + (b.turn === i ? '&#9654; ' : '') + (window.DartFoto ? DartFoto.img(p.name) : '') + esc(p.name) + '</div>' +
+          '<div class="nm"><i>' + (b.setsToWin ? (p.sets || 0) + '/' : '') + p.legs + '</i>' + (b.turn === i ? '&#9654; ' : '') + (window.DartFoto ? DartFoto.img(p.name) : '') + esc(p.name) + '</div>' +
           '<div class="rm">' + p.rem + '</div>' +
           '<div class="st">&Oslash; ' + avg(p) + lastOf(p, 3) + '</div>' +
           '</div></div>';
@@ -360,7 +361,7 @@ small.pc { font-size: 0.6em; color: #b7d3ff; font-weight: normal; }
       var w = b.players[b.winner], l = b.players[1 - b.winner];
       var nxd = nextFor(n);
       if (single) { var fh = finHTML(n, b); h += nxd ? fh.slice(0, -12) + nxStrip(nxd) + '</div></div>' : fh; }
-      else if (b.players.length === 2) h += '<div class="win"><div>' + (window.DartFoto ? DartFoto.img(w.name, 'big') : '') + '<small>Sieger</small><b>' + esc(w.name) + '</b><em>' + w.legs + ' : ' + l.legs + '</em>' +
+      else if (b.players.length === 2) h += '<div class="win"><div>' + (window.DartFoto ? DartFoto.img(w.name, 'big') : '') + '<small>Sieger</small><b>' + esc(w.name) + '</b><em>' + (b.setsToWin ? (w.sets || 0) + ' : ' + (l.sets || 0) + ' Sets' : w.legs + ' : ' + l.legs) + '</em>' +
         '<small>gegen ' + esc(l.name) + '</small>' + (nxd ? nxStrip(nxd) : '') + '</div></div>';
       else {
         var rk = b.players.slice().sort(function (x, y) { return y.legs - x.legs; }), rs = '';
@@ -380,7 +381,7 @@ small.pc { font-size: 0.6em; color: #b7d3ff; font-weight: normal; }
       if (b.banner === 'Game on!') h += '<div class="ban go"><img src="/logo.png" alt="" onerror="this.style.display=\'none\'"><b>Game on!</b>' + (b.players && b.players[b.turn] ? '<small>' + esc(b.players[b.turn].name) + ' beginnt</small>' : '') + '</div>';
       else if (b.legWin && b.legWin.id === b.bannerId) {
         var lw = b.legWin;
-        h += '<div class="ban lw"><div class="k">Leg ' + lw.leg + ' gewonnen</div><div class="lwn">' + (window.DartFoto ? DartFoto.img(lw.name, 'big') : '') + '<div class="n">' + esc(lw.name) + '</div></div>' +
+        h += '<div class="ban lw"><div class="k">' + (lw.title ? esc(lw.title) : 'Leg ' + lw.leg + ' gewonnen') + '</div><div class="lwn">' + (window.DartFoto ? DartFoto.img(lw.name, 'big') : '') + '<div class="n">' + esc(lw.name) + '</div></div>' +
           (lw.high ? '<div class="hf">High Finish</div>' : '') +
           '<table><tr><td><small>Checkout</small><b>' + lw.check + '</b></td><td><small>Darts</small><b>' + lw.darts + '</b></td><td><small>&Oslash; Leg</small><b>' + num1(lw.avg) + '</b></td></tr></table>' +
           '<div class="st">Stand <b>' + esc(lw.stand) + '</b></div></div>';
@@ -400,7 +401,7 @@ small.pc { font-size: 0.6em; color: #b7d3ff; font-weight: normal; }
     var order = [b.winner]; for (i = 0; i < P.length; i++) if (i !== b.winner) order.push(i);
     if (!two) order = P.map(function (p, k) { return k; }).sort(function (x, y) { return P[y].legs - P[x].legs; });
     var h = '<div class="fin" id="fin' + n + '"><div class="fi"><div class="fh"><small>Sieger</small><b>🏆 ' + (window.DartFoto ? DartFoto.img(w.name) : '') + esc(w.name) + '</b><em>' +
-      (two ? w.legs + ' : ' + P[1 - b.winner].legs : w.legs + ' Legs') + '</em></div><table class="ft"><tr><th></th>';
+      (b.setsToWin ? (two ? (w.sets || 0) + ' : ' + (P[1 - b.winner].sets || 0) + ' Sets' : (w.sets || 0) + ' Sets') : (two ? w.legs + ' : ' + P[1 - b.winner].legs : w.legs + ' Legs')) + '</em></div><table class="ft"><tr><th></th>';
     for (i = 0; i < order.length; i++) h += '<th' + (order[i] === b.winner ? ' class="w"' : '') + '>' + esc(P[order[i]].name) + '</th>';
     h += '</tr>';
     function row(t, f) {
@@ -420,7 +421,8 @@ small.pc { font-size: 0.6em; color: #b7d3ff; font-weight: normal; }
       })(BANDS[bi]);
       return h + '</table><div class="fsub">Aufnahmen nach Punktbereich</div></div></div>';
     }
-    h += row('Legs', function (p) { return p.legs; });
+    if (b.setsToWin) h += row('Sets', function (p) { return p.sets || 0; });
+    h += row(b.setsToWin ? 'Legs gesamt' : 'Legs', function (p) { return b.setsToWin ? p.lt || 0 : p.legs; });
     h += row('&Oslash; 3 Darts', function (p) { return avg(p); });
     h += row('First 9', function (p) { return p.f9n ? num1(p.f9s / p.f9n) : '–'; });
     h += row('100+ / 140+', function (p) { return (p.c100 || 0) + ' / ' + (p.c140 || 0); });
@@ -442,7 +444,8 @@ small.pc { font-size: 0.6em; color: #b7d3ff; font-weight: normal; }
       q = P[d];
       h += '<td class="top ' + (d < np - 1 ? 'l' : 'r') + (b.turn === d ? ' on' : '') + '">' +
         // Legs außen (linker Spieler links, rechter Spieler rechts), Name mittig über dem Rest
-        '<div class="lgb ' + (d < np / 2 ? 'lo' : 'ro') + '"><small>LEGS</small><b>' + q.legs + '</b></div>' +
+        (b.setsToWin ? '<div class="lgb st2 ' + (d < np / 2 ? 'lo' : 'ro') + '"><small>SETS</small><b>' + (q.sets || 0) + '</b><small>LEGS</small><b>' + q.legs + '</b></div>'
+          : '<div class="lgb ' + (d < np / 2 ? 'lo' : 'ro') + '"><small>LEGS</small><b>' + q.legs + '</b></div>') +
         '<div class="nm mc">' + (b.turn === d ? '<span class="ar">&#9654;</span>' : '') + (window.DartFoto ? DartFoto.img(q.name) : '') + esc(q.name) + '</div>' +
         '<div class="rm">' + q.rem + '</div></td>';
     }

@@ -161,7 +161,7 @@ svg text { fill: #b7d3ff; font-size: 11px; }
       var m = list[j].m, me = m.players[list[j].i], op = m.players[1 - list[j].i], d = new Date(m.date), won = m.winner === list[j].i;
       var av = me.darts ? me.sum / me.darts * 3 : (me.visits ? me.sum / me.visits : 0);
       h += '<tr><td>' + d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear() + '</td><td class="l">' + esc(op.name) + '</td><td class="l">' + esc(m.tlabel || (m.league ? 'Liga' : 'freies Spiel')) + '</td>' +
-        '<td class="' + (won ? 'win' : 'loss') + '">' + me.legs + ':' + op.legs + '</td><td>' + f1(av) + '</td><td>' + me.c180 + '</td><td>' + (me.hf || '–') + '</td><td><button class="del" data-del="' + esc(m.mid) + '">löschen</button></td></tr>';
+        '<td class="' + (won ? 'win' : 'loss') + '">' + (m.setsToWin ? (me.sets || 0) + ':' + (op.sets || 0) + ' Sets' : me.legs + ':' + op.legs) + '</td><td>' + f1(av) + '</td><td>' + me.c180 + '</td><td>' + (me.hf || '–') + '</td><td><button class="del" data-del="' + esc(m.mid) + '">löschen</button></td></tr>';
     }
     return h + '</table></div><p class="note">„löschen“ nur für Fehl- oder Testspiele – das Spiel verschwindet für beide Spieler aus der Statistik.</p>';
   }

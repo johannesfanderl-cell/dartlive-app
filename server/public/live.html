@@ -183,7 +183,7 @@ table.st tr.me td { background: #1a4a9e; }
       if (!b || b.status !== 'play' || !b.players) continue;
       any = true;
       h += '<h3>Scheibe ' + n + '</h3><div class="card"><div class="board">';
-      b.players.forEach(function (p, i) { h += (i ? '<div class="vs">' + (b.players.length === 2 ? 'Legs<br>' + b.players[0].legs + ':' + b.players[1].legs : '') + '</div>' : '') + '<div class="p' + (b.turn === i ? ' on' : '') + '"><b>' + esc(p.name) + '</b><span>' + p.rem + '</span></div>'; });
+      b.players.forEach(function (p, i) { h += (i ? '<div class="vs">' + (b.players.length === 2 ? (b.setsToWin ? 'Sets ' + (b.players[0].sets || 0) + ':' + (b.players[1].sets || 0) + '<br>' : '') + 'Legs<br>' + b.players[0].legs + ':' + b.players[1].legs : '') + '</div>' : '') + '<div class="p' + (b.turn === i ? ' on' : '') + '"><b>' + esc(p.name) + '</b><span>' + p.rem + '</span></div>'; });
       h += '</div></div>';
     }
     if (!any) h += '<div class="empty">Gerade läuft kein Spiel.</div>';

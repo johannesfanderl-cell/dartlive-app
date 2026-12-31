@@ -152,7 +152,7 @@ input { font-family: inherit; }
   var undo = [];
   var typed = '';
   var msg = '';
-  var setup = { n1: '', n2: '', n3: '', n4: '', np: 2, start: 501, legs: 2, dout: true, first: 0, active: 0, hc: false, s1: 501, s2: 501 };
+  var setup = { n1: '', n2: '', n3: '', n4: '', np: 2, start: 501, legs: 2, sets: 0, dout: true, first: 0, active: 0, hc: false, s1: 501, s2: 501 };
 
   /* ---------- Caller (Sprachausgabe) ---------- */
   var callerOn = true;
@@ -266,7 +266,7 @@ input { font-family: inherit; }
         if (b && (b.status === 'play' || b.status === 'done') && b.players && b.players.length >= 2 && !b.tmatch && !b.vliga) {
           setup.np = Math.min(4, b.players.length);
           for (var bi = 0; bi < 4; bi++) setup['n' + (bi + 1)] = b.players[bi] ? b.players[bi].name : '';
-          setup.start = b.start || 501; setup.legs = b.legsToWin || 2; setup.dout = b.doubleOut !== false;
+          setup.start = b.start || 501; setup.legs = b.legsToWin || 2; setup.sets = b.setsToWin || 0; setup.dout = b.doubleOut !== false;
         }
       }
       render();
@@ -305,7 +305,7 @@ input { font-family: inherit; }
   }
 
   /* ---------- Spiellogik ---------- */
-  function newPlayer(name, start) { return { name: name, start: start, legs: 0, rem: start, sum: 0, visits: 0, last: [], darts: 0, ld: 0, c100: 0, c140: 0, c180: 0, hf: 0, bl: 0, legv: [], f9s: 0, f9n: 0, vs: [], lg: [], dd: 0, dco: 0, db: {} }; }
+  function newPlayer(name, start) { return { name: name, start: start, legs: 0, sets: 0, lt: 0, rem: start, sum: 0, visits: 0, last: [], darts: 0, ld: 0, c100: 0, c140: 0, c180: 0, hf: 0, bl: 0, legv: [], f9s: 0, f9n: 0, vs: [], lg: [], dd: 0, dco: 0, db: {} }; }
 
   /* ---------- Doppelquote: nach Checkout-Versuchen fragen, wie viele Darts aufs Doppel gingen ----------
      Checkout-Quote = Checkouts ÷ Darts aufs Doppel. Je Doppel: Steht man direkt auf einem Doppel (2–40 gerade, 50 = Bull),
@@ -359,7 +359,7 @@ input { font-family: inherit; }
     return 3;
   }
 
-  function startMatch(n1, n2, start, legs, dout, first, tm, starts, vl, more) {
+  function startMatch(n1, n2, start, legs, dout, first, tm, starts, vl, more, sets) {
     board = {
       vliga: vl ? vl.id : undefined,
       tmatch: tm ? tm.id : undefined, tlabel: tm ? tLabel(tm) : (vl ? 'Vereinsliga' : undefined),
@@ -369,6 +369,7 @@ input { font-family: inherit; }
       mid: new Date().getTime().toString(36) + Math.random().toString(36).slice(2, 6), started: new Date().toISOString(),
       players: [newPlayer(n1, starts ? starts[0] : start), newPlayer(n2, starts ? starts[1] : start)].concat((more || []).map(function (n) { return newPlayer(n, start); })),
       handicap: starts && starts[0] !== starts[1] ? true : undefined,
+      setsToWin: sets && !tm && !vl ? sets : undefined, set: sets && !tm && !vl ? 1 : undefined, setStarter: first, legInSet: 1,
       turn: first, legStarter: first, leg: 1, winner: null,
       banner: 'Game on!', bannerId: new Date().getTime()
     };
@@ -447,28 +448,43 @@ input { font-family: inherit; }
     var legDarts = p.ld, i;
     (p.lg = p.lg || []).push(legDarts);
     for (i = 0; i < np; i++) { all[i].ld = 0; all[i].lv = 0; }
-    p.legs++;
+    p.legs++; p.lt = (p.lt || 0) + 1;
     typed = ''; msg = '';
-    var res = o ? p.legs + ':' + o.legs : 'mit ' + p.legs + ' Legs';
-    if (p.legs >= board.legsToWin) {
+    var S = board.setsToWin, setWon = S && p.legs >= board.legsToWin;
+    if (setWon) p.sets = (p.sets || 0) + 1;
+    var res = S ? (o ? p.sets + ':' + o.sets + ' Sets' : 'mit ' + p.sets + ' Sets') : (o ? p.legs + ':' + o.legs : 'mit ' + p.legs + ' Legs');
+    if (S ? p.sets >= S : p.legs >= board.legsToWin) {
       board.status = 'done'; board.winner = board.turn; board.doneAt = new Date().getTime();
       board.banner = (score >= 100 ? 'High Finish ' + score + '! ' : '') + p.name + ' gewinnt ' + res;
     } else {
-      board.banner = score >= 100 ? 'High Finish ' + score + '! ' + p.name : 'Leg an ' + p.name + ' (' + score + ' Check, ' + legDarts + ' Darts)';
+      board.banner = score >= 100 ? 'High Finish ' + score + '! ' + p.name : (setWon ? 'Set' : 'Leg') + ' an ' + p.name + ' (' + score + ' Check, ' + legDarts + ' Darts)';
       // Daten für die große Leg-Einblendung am Monitor
-      var lst = []; for (i = 0; i < np; i++) lst.push(all[i].legs);
+      var lst = [], sst = []; for (i = 0; i < np; i++) { lst.push(all[i].legs); sst.push(all[i].sets || 0); }
       board.legWin = { name: p.name, leg: board.leg, check: score, darts: legDarts,
         avg: legDarts ? Math.round((p.start || board.start) / legDarts * 3 * 10) / 10 : 0, stand: lst.join(' : '), high: score >= 100 };
+      if (S) {
+        board.legWin.title = setWon ? 'Set ' + board.set + ' gewonnen' : 'Set ' + board.set + ' · Leg ' + board.legInSet + ' gewonnen';
+        board.legWin.stand = setWon ? 'Sets ' + sst.join(' : ') : lst.join(' : ') + ' · Sets ' + sst.join(' : ');
+      }
       board.leg++;
-      board.legStarter = (board.legStarter + 1) % np;
+      if (setWon) {
+        // Neuer Set: Legs auf 0, den ersten Leg beginnt abwechselnd der nächste Spieler
+        for (i = 0; i < np; i++) all[i].legs = 0;
+        board.set++; board.legInSet = 1;
+        board.setStarter = ((board.setStarter || 0) + 1) % np;
+        board.legStarter = board.setStarter;
+      } else {
+        if (S) board.legInSet = (board.legInSet || 1) + 1;
+        board.legStarter = (board.legStarter + 1) % np;
+      }
       board.turn = board.legStarter;
       for (i = 0; i < np; i++) { all[i].rem = all[i].start || board.start; all[i].last = []; all[i].legv = []; }
     }
     board.bannerId = new Date().getTime();
     if (board.status === 'done') board.legWin = null; else if (board.legWin) board.legWin.id = board.bannerId;
     save(); render();
-    if (board.status === 'done') say('Game shot and the match! ' + p.name + ' gewinnt ' + (o ? p.legs + ' zu ' + o.legs : ''));
-    else say('Game shot! Leg an ' + p.name + '. ' + board.players[board.turn].name + ' beginnt.');
+    if (board.status === 'done') say('Game shot and the match! ' + p.name + ' gewinnt ' + (o ? (S ? p.sets + ' zu ' + o.sets + ' Sets' : p.legs + ' zu ' + o.legs) : ''));
+    else say('Game shot! ' + (setWon ? 'Set' : 'Leg') + ' an ' + p.name + '. ' + board.players[board.turn].name + ' beginnt.');
   }
 
   // Startspieler ändern – nur solange im aktuellen Leg noch niemand geworfen hat
@@ -485,6 +501,8 @@ input { font-family: inherit; }
         if (board.turn === k) return;
         pushUndo();
         board.turn = k; board.legStarter = k;
+        var all0 = true; for (var q = 0; q < board.players.length; q++) if (board.players[q].legs) all0 = false;
+        if (all0) board.setStarter = k; // Beginn eines Sets: auch die Set-Reihenfolge anpassen
         flash(board.players[k].name + ' beginnt');
         typed = ''; msg = '';
         save(); render();
@@ -554,7 +572,9 @@ input { font-family: inherit; }
       '<button data-start="301"' + (setup.start === 301 ? ' class="on"' : '') + '>301</button>' +
       '<button data-start="501"' + (setup.start === 501 ? ' class="on"' : '') + '>501</button></div></div>';
     h += '<div class="row"><label>Gewinn-Legs</label><div class="step"><button data-legs="-1">−</button><span>' + setup.legs + '</span><button data-legs="1">+</button></div>' +
-      '<span style="margin-left:.8rem;color:#b7d3ff">(First to ' + setup.legs + ')</span></div>';
+      '<span style="margin-left:.8rem;color:#b7d3ff">(First to ' + setup.legs + (setup.sets ? ' je Set' : '') + ')</span></div>';
+    h += '<div class="row"><label>Sets</label><div class="step"><button data-sets="-1">−</button><span>' + (setup.sets || 'Aus') + '</span><button data-sets="1">+</button></div>' +
+      '<span style="margin-left:.8rem;color:#b7d3ff">' + (setup.sets ? '(First to ' + setup.sets + ' Sets à ' + setup.legs + ' Gewinn-Legs)' : '(ohne Sets – nur Legs)') + '</span></div>';
     h += '<div class="row"><label>Double Out</label><div class="seg">' +
       '<button data-dout="1"' + (setup.dout ? ' class="on"' : '') + '>Ja</button>' +
       '<button data-dout="0"' + (!setup.dout ? ' class="on"' : '') + '>Nein</button></div></div>';
@@ -587,7 +607,7 @@ input { font-family: inherit; }
     return '<div class="pl' + (on ? ' on' : '') + '">' +
       '<div class="nm">' + esc(p.name) + '</div>' +
       (board.doubles && board.members ? '<div class="st" style="opacity:1;font-weight:bold">wirft: ' + esc(board.members[i][(p.lv || 0) % 2]) + '</div>' : '') +
-      '<div class="lg">Legs ' + p.legs + '</div>' +
+      '<div class="lg">' + (board.setsToWin ? 'Sets ' + (p.sets || 0) + ' · ' : '') + 'Legs ' + p.legs + '</div>' +
       '<div class="rm">' + p.rem + '</div>' +
       '<div class="st">Ø Spiel ' + avg(p) + ' · Ø Leg ' + legAvg(p) + '</div>' +
       '<div class="st">Letzte: ' + (p.last.length ? esc(p.last.join(' · ')) : '–') + '</div>' +
@@ -598,7 +618,7 @@ input { font-family: inherit; }
   function playHTML() {
     var p = board.players[board.turn];
     var h = '<div class="play"><div class="side' + (board.players.length > 2 ? ' multi' : '') + '">';
-    h += '<div class="info">' + (board.tlabel ? esc(board.tlabel) + ' · ' : '') + 'Leg ' + board.leg + ' · First to ' + board.legsToWin + ' · ' + board.start + (board.doubleOut ? ' Double Out' : ' Single Out') + '</div>';
+    h += '<div class="info">' + (board.tlabel ? esc(board.tlabel) + ' · ' : '') + (board.setsToWin ? 'Set ' + board.set + ' · Leg ' + board.legInSet + ' · First to ' + board.setsToWin + ' Sets à ' + board.legsToWin + ' Legs' : 'Leg ' + board.leg + ' · First to ' + board.legsToWin) + ' · ' + board.start + (board.doubleOut ? ' Double Out' : ' Single Out') + '</div>';
     for (var pi = 0; pi < board.players.length; pi++) h += plHTML(pi);
     h += '</div><div class="pad">';
     // Hinweis steht links unter dem Namen – so bleibt das Feld gleich hoch und die Tasten springen beim Tippen nicht
@@ -645,12 +665,13 @@ input { font-family: inherit; }
     var tbl = '';
     var h = '<div class="done"><p>Spiel beendet</p><h1>' + esc(w.name) + ' gewinnt</h1>';
     if (board.players.length === 2) {
-      h += '<div class="res">' + w.legs + ' : ' + l.legs + '</div>';
+      h += board.setsToWin ? '<div class="res">' + (w.sets || 0) + ' : ' + (l.sets || 0) + '</div><p>Sets · insgesamt ' + (w.lt || 0) + ' : ' + (l.lt || 0) + ' Legs</p>' : '<div class="res">' + w.legs + ' : ' + l.legs + '</div>';
       h += '<p>Ø ' + esc(w.name) + ' ' + avg(w) + ' · Ø ' + esc(l.name) + ' ' + avg(l) + '</p>';
       tbl = sbTable([w, l]);
     } else {
-      var rk = board.players.slice().sort(function (a, b) { return b.legs - a.legs; });
-      for (var ri = 0; ri < rk.length; ri++) h += '<p style="font-size:1.4rem' + (ri ? '' : ';color:#fff;font-weight:bold') + '">' + (ri + 1) + '. ' + esc(rk[ri].name) + ' – ' + rk[ri].legs + ' Legs · Ø ' + avg(rk[ri]) + '</p>';
+      var ST = board.setsToWin;
+      var rk = board.players.slice().sort(function (a, b) { return ST ? ((b.sets || 0) - (a.sets || 0)) || ((b.lt || 0) - (a.lt || 0)) : b.legs - a.legs; });
+      for (var ri = 0; ri < rk.length; ri++) h += '<p style="font-size:1.4rem' + (ri ? '' : ';color:#fff;font-weight:bold') + '">' + (ri + 1) + '. ' + esc(rk[ri].name) + ' – ' + (ST ? (rk[ri].sets || 0) + ' Sets · ' + (rk[ri].lt || 0) + ' Legs' : rk[ri].legs + ' Legs') + ' · Ø ' + avg(rk[ri]) + '</p>';
     }
     if (board.tmatch) {
       var nx = myMatch();
@@ -688,7 +709,7 @@ input { font-family: inherit; }
   function onTap(e) {
     var t = e.target;
     while (t && t !== document.body && !(t.getAttribute && (t.getAttribute('data-k') || t.getAttribute('data-q') || t.getAttribute('data-a') || t.getAttribute('data-dlg') ||
-      t.getAttribute('data-name') || t.getAttribute('data-tstart') || t.getAttribute('data-hc') || t.getAttribute('data-hs') || t.getAttribute('data-start') || t.getAttribute('data-legs') || t.getAttribute('data-dout') || t.getAttribute('data-first') || t.getAttribute('data-dq') || t.getAttribute('data-dda')))) t = t.parentNode;
+      t.getAttribute('data-name') || t.getAttribute('data-tstart') || t.getAttribute('data-hc') || t.getAttribute('data-hs') || t.getAttribute('data-start') || t.getAttribute('data-legs') || t.getAttribute('data-sets') || t.getAttribute('data-dout') || t.getAttribute('data-first') || t.getAttribute('data-dq') || t.getAttribute('data-dda')))) t = t.parentNode;
     if (!t || t === document.body || !t.getAttribute) return;
     var a;
 
@@ -720,6 +741,7 @@ input { font-family: inherit; }
       msg = ''; render(); return;
     }
     if ((a = t.getAttribute('data-start')) !== null) { readNames(); setup.start = +a; setup.s1 = setup.s2 = +a; hcInfo = ''; render(); return; }
+    if ((a = t.getAttribute('data-sets')) !== null) { readNames(); setup.sets = Math.max(0, Math.min(9, (setup.sets || 0) + (+a))); render(); return; }
     if ((a = t.getAttribute('data-legs')) !== null) { readNames(); setup.legs = Math.max(1, Math.min(9, setup.legs + (+a))); render(); return; }
     if ((a = t.getAttribute('data-dout')) !== null) { readNames(); setup.dout = a === '1'; render(); return; }
     if ((a = t.getAttribute('data-first')) !== null) { readNames(); setup.first = +a; render(); return; }
@@ -736,7 +758,7 @@ input { font-family: inherit; }
         if (seen[nm.toLowerCase()]) { msg = 'Die Namen müssen verschieden sein'; render(); return; }
         seen[nm.toLowerCase()] = 1; nl.push(nm);
       }
-      startMatch(nl[0], nl[1], setup.start, setup.legs, setup.dout, setup.first, null, setup.hc ? [setup.s1, setup.s2] : null, null, nl.slice(2));
+      startMatch(nl[0], nl[1], setup.start, setup.legs, setup.dout, setup.first, null, setup.hc ? [setup.s1, setup.s2] : null, null, nl.slice(2), setup.sets);
     } else if (a === 'addpl') { readNames(); if (setup.np < 4) { setup.np++; setup.active = setup.np - 1; } render();
     } else if (a === 'rmpl') { readNames(); if (setup.np > 2) { setup['n' + setup.np] = ''; setup.np--; } render();
     } else if (a === 'rest') submitRest();
@@ -755,7 +777,7 @@ input { font-family: inherit; }
     } else if (a === 'rematch') {
       var rn = board.players.map(function (x) { return x.name; });
       rn = rn.slice(1).concat(rn.slice(0, 1)); // Reihenfolge rotieren: der bisherige Zweite beginnt
-      startMatch(rn[0], rn[1], board.start, board.legsToWin, board.doubleOut, 0, null, null, null, rn.slice(2));
+      startMatch(rn[0], rn[1], board.start, board.legsToWin, board.doubleOut, 0, null, null, null, rn.slice(2), board.setsToWin);
     } else if (a === 'new') { board = { status: 'idle' }; undo = []; msg = ''; save(); render(); }
     else if (a === 'training') { location.href = window.DART_PWA ? 'index.html' : '/t' + N; }
     else if (a === 'hcsuggest') { readNames(); suggestHandicap(); }
