@@ -133,6 +133,45 @@
   /* ---------- Trainingsbeteiligung ---------- */
   // Ein Trainingstag = ein Tag, an dem jemand ein Spiel am Tablet beendet oder ein Training gespielt hat
   function namesOf(m, p) { return m.doubles ? String(p.name).split(/\s*[\/&+]\s*/) : [p.name]; }
+  /* Monatssieger: höchstes Finish und meiste 180er je Monat (X01-Einzelspiele, ohne Gäste).
+     Bei Gleichstand sind alle Sieger. Ergebnis neueste Monate zuerst: [{ y, m, key, cur, fin: { v, names }, c180: { v, names } }] */
+  M.MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  M.monthWinners = function (matches) {
+    var per = {}, now = new Date(), cur = now.getFullYear() * 12 + now.getMonth(), k, i;
+    for (k = 0; k < (matches || []).length; k++) {
+      var m = matches[k]; if (m.doubles || !m.players) continue;
+      var d = new Date(m.date), mk = d.getFullYear() * 12 + d.getMonth();
+      var e = per[mk] || (per[mk] = { y: d.getFullYear(), m: d.getMonth(), key: mk, cur: mk === cur, hf: {}, c: {} });
+      for (i = 0; i < m.players.length; i++) {
+        var p = m.players[i], n = String(p.name || ''), nk = n.toLowerCase();
+        if (!n || M.isGuest(n)) continue;
+        if (p.hf && (!e.hf[nk] || p.hf > e.hf[nk].v)) e.hf[nk] = { name: n, v: p.hf };
+        if (p.c180) { if (!e.c[nk]) e.c[nk] = { name: n, v: 0 }; e.c[nk].v += p.c180; }
+      }
+    }
+    function top(map) {
+      var best = 0, names = [], x;
+      for (x in map) if (map[x].v > best) best = map[x].v;
+      for (x in map) if (map[x].v === best && best > 0) names.push(map[x].name);
+      names.sort(function (a, b) { return a.localeCompare(b, 'de'); });
+      return best ? { v: best, names: names } : null;
+    }
+    var out = [];
+    for (k in per) { var e2 = per[k]; out.push({ y: e2.y, m: e2.m, key: e2.key, cur: e2.cur, fin: top(e2.hf), c180: top(e2.c) }); }
+    out.sort(function (a, b) { return b.key - a.key; });
+    return out;
+  };
+  // Wie oft war ein Spieler Monatssieger (nur abgeschlossene Monate)?
+  M.monthTitles = function (matches, name, year) {
+    var r = { fin: 0, c180: 0, list: [] }, W = M.monthWinners(matches), lc = String(name).toLowerCase(), i;
+    function has(x) { if (!x) return false; for (var j = 0; j < x.names.length; j++) if (x.names[j].toLowerCase() === lc) return true; return false; }
+    for (i = 0; i < W.length; i++) {
+      if (W[i].cur || (year && W[i].y !== year)) continue;
+      if (has(W[i].fin)) { r.fin++; r.list.push('Finish ' + M.MONTHS[W[i].m] + ' ' + W[i].y + ' (' + W[i].fin.v + ')'); }
+      if (has(W[i].c180)) { r.c180++; r.list.push('180er ' + M.MONTHS[W[i].m] + ' ' + W[i].y + ' (' + W[i].c180.v + ')'); }
+    }
+    return r;
+  };
   M.attendance = function (matches, results, year) {
     var per = {}, k, i;
     function add(name, date) {

@@ -21,6 +21,7 @@ table.l td { padding: 0.25em 0.5em; border-top: 0.05em solid #23498f; white-spac
 table.l td.r { text-align: right; font-weight: bold; }
 table.l tr.f td { background: #ffffff; color: #071d47; font-weight: bold; font-size: 1.15em; }
 .empty { padding: 3em 1em; text-align: center; font-size: 1.5em; color: #b7d3ff; }
+.nms { font-size: 0.7em; color: #ffd34d; white-space: normal; line-height: 1.2; margin-top: 0.1em; }
 </style>
 </head>
 <body>
@@ -69,10 +70,20 @@ table.l tr.f td { background: #ffffff; color: #071d47; font-weight: bold; font-s
     var wins = arr.filter(function (a) { return a.wins; }).map(function (a) { return { name: a.name, v: a.wins, t: a.wins }; }).sort(function (a, b) { return b.v - a.v; });
     fins.sort(function (a, b) { return b.v - a.v; }); fins.forEach(function (f) { f.t = f.v; });
     legs.sort(function (a, b) { return a.v - b.v; }); legs.forEach(function (f) { f.t = f.v + ' Darts'; });
+    // Archiv der Monatssieger (abgeschlossene Monate, neueste zuerst; Gleichstand = alle)
+    var MW = window.DartMeta && DartMeta.monthWinners ? DartMeta.monthWinners(all) : [], af = [], ac = [], SH = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+    for (k = 0; k < MW.length; k++) {
+      if (MW[k].cur) continue;
+      var lab = SH[MW[k].m] + ' ' + MW[k].y;
+      if (MW[k].fin) af.push({ name: lab, sub: MW[k].fin.names.join(', '), t: MW[k].fin.v });
+      if (MW[k].c180) ac.push({ name: lab, sub: MW[k].c180.names.join(', '), t: MW[k].c180.v + '×' });
+    }
     var fleiss = window.DartMeta ? DartMeta.attendance(all, res, year).map(function (a) { return { name: a.name, v: a.n, t: a.n + (a.n === 1 ? ' Tag' : ' Tage') }; }) : [];
     return [
       { title: 'Finish des Monats', sub: 'Höchstes Finish im ' + MON[mon], list: mf },
       { title: '180er des Monats', sub: 'Meiste 180er im ' + MON[mon], list: mc },
+      { title: 'Monatssieger Finish', sub: 'Finish des Monats – Archiv', list: af, plain: true },
+      { title: 'Monatssieger 180er', sub: '180er des Monats – Archiv', list: ac, plain: true },
       { title: 'Trainingsfleißigster', sub: 'Trainingstage ' + year, list: fleiss },
       { title: 'Bester Average', sub: 'Ø pro 3 Darts · ab 3 Spielen', list: avg },
       { title: 'Meiste 180er', sub: '', list: c180 },
@@ -95,7 +106,7 @@ table.l tr.f td { background: #ffffff; color: #071d47; font-weight: bold; font-s
     for (var i = page * per; i < page * per + per; i++) {
       if (!bs[i]) { out += '<td style="background:none;border:0"></td>'; continue; }
       out += '<td><div class="h">' + esc(bs[i].title) + '<div class="sub">' + (bs[i].sub ? esc(bs[i].sub) : '&nbsp;') + '</div>' + '</div><table class="l">';
-      for (var j = 0; j < bs[i].list.length && j < 10; j++) out += '<tr' + (j === 0 ? ' class="f"' : '') + '><td>' + (j + 1) + '. ' + esc(bs[i].list[j].name) + '</td><td class="r">' + esc(bs[i].list[j].t) + '</td></tr>';
+      for (var j = 0; j < bs[i].list.length && j < 10; j++) out += '<tr' + (j === 0 && !bs[i].plain ? ' class="f"' : '') + '><td>' + (bs[i].plain ? '' : (j + 1) + '. ') + esc(bs[i].list[j].name) + (bs[i].list[j].sub ? '<div class="nms">' + esc(bs[i].list[j].sub) + '</div>' : '') + '</td><td class="r">' + esc(bs[i].list[j].t) + '</td></tr>';
       out += '</table></td>';
     }
     el('wrap').innerHTML = out + '</tr></table>';

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <script src="/local.js"></script>
 <script src="/foto.js"></script>
+<script src="/dartmeta.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <title>Vereinsmeister – Dart Live</title>
@@ -27,6 +28,11 @@ h3 { font-size: 14px; color: #b7d3ff; text-transform: uppercase; letter-spacing:
 .hon .bs b { color: #fff; }
 .hon .nt { margin-top: 6px; font-size: 13px; color: #b7d3ff; font-style: italic; }
 .hon .ed { margin-top: 8px; }
+.hon.mw { flex: 2 1 520px; }
+table.mwt { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 15px; }
+table.mwt td { padding: 4px 6px; border-top: 1px solid #23498f; vertical-align: middle; }
+table.mwt td.mo { color: #ffd34d; font-weight: bold; width: 7em; }
+table.mwt small { color: #b7d3ff; } table.mwt .av { width: 1.4em; height: 1.4em; line-height: 1.4em; border-width: 1px; margin: 0 0.25em 0 0.15em; }
 .card { background: #0b2d6b; border: 1px solid #3f6fbf; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
 table.rk { width: 100%; border-collapse: collapse; } table.rk td { padding: 6px 4px; border-top: 1px solid #23498f; } table.rk td.n { text-align: right; font-weight: bold; color: #ffd34d; width: 4em; }
 .btn { display: inline-block; padding: 8px 12px; border-radius: 7px; background: #fff; color: #071d47; font-weight: bold; margin: 4px 5px 0 0; font-size: 14px; text-decoration: none; }
@@ -78,6 +84,7 @@ table.rk .av { width: 1.6em; height: 1.6em; line-height: 1.6em; }
   function load() {
     req('GET', '/api/x/ehrentafel', null, function (e, d) { if (!e && d) { D = d; if (!D.items) D.items = []; } render(); });
     // Fotos der Spieler (Spielerliste und Fotos kommen aus dem Spielstand)
+    req('GET', '/api/matches', null, function (e, d) { if (!e && d) { MATCHES = d.matches || []; render(); } });
     if (window.DartFoto) req('GET', '/api/state', null, function (e, st) { if (!e && st) DartFoto.sync(st, render); });
   }
   function av(n) { return window.DartFoto && n ? DartFoto.av(n, 'av') : ''; }
@@ -156,18 +163,33 @@ table.rk .av { width: 1.6em; height: 1.6em; line-height: 1.6em; }
     if (!form.note) form.note = e.name;
   }
 
+  // Monatssieger eines Jahres (abgeschlossene Monate) als eigene Karte
+  var MATCHES = [];
+  function monthCard(y, W) {
+    var rows = '', i, ME = window.DartMeta ? DartMeta.MONTHS : [];
+    for (i = 0; i < W.length; i++) {
+      var x = W[i]; if (x.y !== y || x.cur) continue;
+      rows += '<tr><td class="mo">' + esc(ME[x.m]) + '</td><td>' + (x.fin ? '<small>Finish</small> <b>' + x.fin.v + '</b> ' + x.fin.names.map(function (n) { return av(n) + esc(n); }).join(', ') : '–') + '</td>' +
+        '<td>' + (x.c180 ? '<small>180er</small> <b>' + x.c180.v + '×</b> ' + x.c180.names.map(function (n) { return av(n) + esc(n); }).join(', ') : '–') + '</td></tr>';
+    }
+    return rows ? '<div class="hon mw"><div class="ti">Monatssieger ' + y + '</div><table class="mwt">' + rows + '</table><div class="nt">Finish des Monats und 180er des Monats · bei Gleichstand alle</div></div>' : '';
+  }
   function render() {
     var h = '';
     $('edbtn').innerHTML = editMode ? 'Fertig' : 'Bearbeiten';
     if (!D) { $('main').innerHTML = '<div class="empty">Keine Verbindung zum Server</div>'; return; }
     if (editMode) h += '<div class="tools">' + (form ? formHTML() : '<button class="btn" data-a="new">+ Neuer Eintrag</button><p class="note">Tipp: Am Fernseher zeigt <b>' + esc(location.host) + '/vereinsmeister-tv</b> die Ehrentafel groß an.</p>') + '</div>';
     if (!D.items.length) h += '<div class="empty">&#127942;<br>Noch keine Einträge.' + (editMode ? '' : '<br><small>Über „Bearbeiten“ oben rechts den ersten Vereinsmeister eintragen.</small>') + '</div>';
-    var year = null;
-    D.items.forEach(function (it) {
-      if (it.year !== year) { if (year !== null) h += '</div>'; year = it.year; h += '<div class="yr"><b>' + it.year + '</b></div><div class="grid">'; }
-      h += honHTML(it);
-    });
-    if (year !== null) h += '</div>';
+    var W = window.DartMeta && DartMeta.monthWinners ? DartMeta.monthWinners(MATCHES) : [], years = [], seen = {}, yi;
+    D.items.forEach(function (it) { if (!seen[it.year]) { seen[it.year] = 1; years.push(it.year); } });
+    W.forEach(function (x) { if (!x.cur && !seen[x.y]) { seen[x.y] = 1; years.push(x.y); } });
+    years.sort(function (a, b) { return b - a; });
+    for (yi = 0; yi < years.length; yi++) {
+      var yy = years[yi], cards = '';
+      D.items.forEach(function (it) { if (it.year === yy) cards += honHTML(it); });
+      cards += monthCard(yy, W);
+      if (cards) h += '<div class="yr"><b>' + yy + '</b></div><div class="grid">' + cards + '</div>';
+    }
     h += rankHTML();
     $('main').innerHTML = h;
     if (TV) fitTV();

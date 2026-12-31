@@ -188,6 +188,24 @@ function build(data) {
   });
   sheets.push({ name: 'Doppelquote', cols: [22, 9, 17, 9, 15], rows: dql });
 
+  // Monatssieger: Finish des Monats und 180er des Monats (bei Gleichstand alle)
+  const mw = {}, nowD = new Date(), curKey = nowD.getFullYear() * 12 + nowD.getMonth();
+  single.forEach(function (r) {
+    const mk = r.d.getFullYear() * 12 + r.d.getMonth(), e = mw[mk] || (mw[mk] = { y: r.d.getFullYear(), m: r.d.getMonth(), hf: {}, c: {} });
+    if (r.p.hf && (!e.hf[r.k] || r.p.hf > e.hf[r.k])) e.hf[r.k] = r.p.hf;
+    if (r.p.c180) e.c[r.k] = (e.c[r.k] || 0) + r.p.c180;
+  });
+  function topOf(map) {
+    let best = 0; Object.keys(map).forEach(function (k) { if (map[k] > best) best = map[k]; });
+    return best ? { v: best, names: Object.keys(map).filter(function (k) { return map[k] === best; }).map(function (k) { return disp[k]; }).sort(function (a, b) { return a.localeCompare(b, 'de'); }) } : null;
+  }
+  const mwl = [H(['Jahr', 'Monat', 'Finish des Monats', 'Spieler (Finish)', '180er des Monats', 'Spieler (180er)', 'Status'])];
+  Object.keys(mw).map(Number).sort(function (a, b) { return b - a; }).forEach(function (k) {
+    const e = mw[k], f = topOf(e.hf), c = topOf(e.c);
+    mwl.push([e.y, MON[e.m], f ? f.v : null, f ? f.names.join(', ') : null, c ? c.v : null, c ? c.names.join(', ') : null, k === curKey ? 'läuft noch' : 'abgeschlossen']);
+  });
+  sheets.push({ name: 'Monatssieger', cols: [7, 11, 17, 30, 16, 30, 14], rows: mwl });
+
   // 6) Training: jedes Ergebnis
   const tr = [H(['Datum', 'KW', 'Monat', 'Jahr', 'Spieler', 'Spiel', 'Variante', 'Ergebnis', 'Details', 'Wochen-Challenge', 'Training des Tages'])];
   results.forEach(function (r) {
@@ -238,6 +256,7 @@ function build(data) {
     ['Doppelquote', 'Je Doppel: Darts, die geworfen wurden, während man direkt auf diesem Doppel stand (z. B. Rest 32 = D16, Rest 50 = Bull), und Treffer = Checkouts mit diesem Doppel.'],
     ['Scoring-Analyse', 'Alle vollen Aufnahmen (3 Darts) nach Punktbereich – ohne die Checkout-Aufnahme und ohne Überworfen. Erfasst ab dem Update vom 30.12.2026.'],
     ['Beste Legs', 'Darts je gewonnenem Leg, die 10 besten je Spieler. Bei Spielen vor dem 30.12.2026 ist nur das beste Leg des Spiels bekannt.'],
+    ['Monatssieger', 'Höchstes Finish und meiste 180er je Monat (X-01-Einzelspiele, ohne Gäste). Bei Gleichstand stehen alle Spieler drin. Der laufende Monat ist als „läuft noch“ markiert.'],
     ['X-01 je Variante', 'Anzahl der Spiele je Startpunkte (170/301/501), Double/Single Out, First to und Art (frei, Turnier, Liga).'],
     ['Training', 'Alle gespeicherten Trainingsergebnisse. Die Einheit hängt vom Spiel ab (Punkte, Darts, Treffer …).'],
     ['Filtern', 'In jeder Tabelle ist ein Filter in der Kopfzeile eingerichtet, z. B. nach Spieler.']

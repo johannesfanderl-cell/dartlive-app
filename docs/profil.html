@@ -186,7 +186,13 @@ img.dfoto { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; ve
       tile('180er', S.c180, '140+: ' + S.c140 + ' · 100+: ' + S.c100) +
       tile('High Finish', S.hf || '–', S.bl ? 'bestes Leg ' + S.bl + ' Darts' : '') +
       tile('Trainings', tr.length, 'gespielte Trainingsspiele') +
-      tile('Wochen-Challenge', Object.keys(chT).length, chW ? '🏆 ' + chW + '× Wochensieger' : 'Teilnahmen') + '</div>';
+      tile('Wochen-Challenge', Object.keys(chT).length, chW ? '🏆 ' + chW + '× Wochensieger' : 'Teilnahmen') +
+      (function () {
+        // Monatssieger (Finish des Monats / 180er des Monats, abgeschlossene Monate; bei Gleichstand zählen alle)
+        var mt = window.DartMeta && DartMeta.monthTitles ? DartMeta.monthTitles(matches, player, year || 0) : { fin: 0, c180: 0, list: [] };
+        var n = mt.fin + mt.c180;
+        return tile('Monatssieger', n, n ? mt.fin + '× Finish des Monats<br>' + mt.c180 + '× 180er des Monats' : 'noch kein Monatstitel');
+      })() + '</div>';
 
     if (S.vs && S.vs.length) {
       var BD = [[0, 40], [41, 60], [61, 80], [81, 100], [101, 140], [141, 180]], nv = S.vs.length, mx = 0, cs = [];
