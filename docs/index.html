@@ -216,6 +216,9 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
     beat:     { name: 'Beat the Score', desc: 'Vorgänger überbieten, sonst ein Leben weg', best: 'sum' },
     flow:     { name: 'Darts Flow', desc: 'TVR-Flow: 20, 19, 18, 16, 10 und Bull – nur Single-Treffer zählen', best: 'max' },
     c201:     { name: '201 Challenge', desc: '201 in 12 Darts auschecken – geschafft +10, sonst −1', best: 'max' },
+    // nur für Bestenliste und Statistik (eigene Seiten, nicht im Spielmenü)
+    mauer:    { name: 'Mauerbrecher', desc: '', best: 'max', hidden: true },
+    x01solo:  { name: 'X-01 Solo', desc: 'Allein gespielt am Tablet – Wert = 3-Dart-Average', best: 'max', hidden: true },
     gotcha:   { name: 'Gotcha', desc: 'Genau auf 301 – gleicher Stand schickt den Gegner auf 0', best: 'sum' }
   };
   // Ziele für Halve It / Bermuda: Zahl, 'D' = beliebiges Doppel, 'T' = beliebiges Triple, 25 = Bull
@@ -1257,7 +1260,7 @@ table.res td.del button { padding: .2rem .55rem; border-radius: .3rem; backgroun
   function menuHTML() {
     // Oben: Wochen-Challenge und Vorlagen, darunter der X-01-Knopf (gold), dann alle Trainingsspiele – Mauerbrecher als normale Kachel
     var h = '<div class="scroll">' + challengeHTML() + plansHTML() + '<button class="big" data-a="match" style="margin:0 0 .8rem;background:#c9a227;border-color:#c9a227;color:#071d47">🎯 X-01/170 Spiele · 501 / 301 / 170</button><h2>Trainingsspiel wählen</h2><div class="games">';
-    for (var k in GAMES) h += '<button data-game="' + k + '"' + (setup.game === k ? ' class="on"' : '') + '><b>' + esc(GAMES[k].name) + '</b><small>' + esc(GAMES[k].desc) + '</small></button>';
+    for (var k in GAMES) if (!GAMES[k].hidden) h += '<button data-game="' + k + '"' + (setup.game === k ? ' class="on"' : '') + '><b>' + esc(GAMES[k].name) + '</b><small>' + esc(GAMES[k].desc) + '</small></button>';
     h += '<button data-a="mauer"><b>Mauerbrecher</b><small>Arcade-Training: Ziel-Steine abwerfen, Level für Level</small></button>';
     h += '</div>';
     if (setup.game === 'atc') h += optHTML('Modus', 'atc', ['Single', 'Double', 'Triple'], setup.atc) + optHTML('Treffer je Feld', 'atcn', [1, 2, 3], setup.atcn) + optHTML('Richtung', 'atcd', ['Vorwärts', 'Rückwärts'], setup.atcd) +

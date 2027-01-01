@@ -541,10 +541,10 @@ small.pc { font-size: 0.6em; color: #b7d3ff; font-weight: normal; }
     for (var x = 0; x < list.length; x++) {
       var nn = list[x], bb = data.boards && data.boards[nn];
       if (bb && bb.status === 'play' && bb.mid && seenMid[nn] !== bb.mid) {
-        if (!first && (bb.tmatch || bb.vliga || bb.league) && bb.leg === 1 && bb.players && !bb.players[0].visits && !bb.players[1].visits) { intro[nn] = nowI + 9000; loadStats(); }
+        if (!first && (bb.tmatch || bb.vliga || bb.league) && bb.leg === 1 && bb.players && bb.players.length === 2 && !bb.players[0].visits && !bb.players[1].visits) { intro[nn] = nowI + 9000; loadStats(); }
         seenMid[nn] = bb.mid;
       }
-      if (bb && bb.status === 'play' && bb.players && (bb.players[0].visits || bb.players[1].visits)) intro[nn] = 0;
+      if (bb && bb.status === 'play' && bb.players && (bb.players[0].visits || (bb.players[1] && bb.players[1].visits))) intro[nn] = 0;
     }
     if (!data || !data.boards) return;
     var now = new Date().getTime();

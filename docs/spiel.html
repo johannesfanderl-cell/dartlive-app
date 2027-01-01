@@ -263,7 +263,7 @@ input { font-family: inherit; }
         var b = data.boards && data.boards[N];
         if (b && b.status === 'training' && b.g && !b.g.finished) { location.replace(window.DART_PWA ? 'index.html' : '/t' + N); return; }
         if (b && (b.status === 'play' || b.status === 'done')) board = b;
-        if (b && (b.status === 'play' || b.status === 'done') && b.players && b.players.length >= 2 && !b.tmatch && !b.vliga) {
+        if (b && (b.status === 'play' || b.status === 'done') && b.players && b.players.length >= 1 && !b.tmatch && !b.vliga) {
           setup.np = Math.min(4, b.players.length);
           for (var bi = 0; bi < 4; bi++) setup['n' + (bi + 1)] = b.players[bi] ? b.players[bi].name : '';
           setup.start = b.start || 501; setup.legs = b.legsToWin || 2; setup.sets = b.setsToWin || 0; setup.dout = b.doubleOut !== false;
@@ -315,7 +315,7 @@ input { font-family: inherit; }
   function addDbl(p, key, att, hit) { if (!key || !att) return; p.db = p.db || {}; var x = p.db[key] || (p.db[key] = [0, 0]); x[0] += att; x[1] += hit; }
   function askDouble(pi, startRem, endRem, isBust) {
     var p = board.players[pi];
-    if (!board.dq || board.players.length !== 2 || !p) return;
+    if (!board.dq || board.players.length > 2 || !p) return;
     if (!(startRem <= 50 || (startRem <= 110 && (endRem <= 40 || isBust)))) return;
     var key = dblKey(startRem), btns = [];
     for (var n = 0; n <= 3; n++) (function (n) { btns.push({ label: String(n), fn: function () { p.dd = (p.dd || 0) + n; addDbl(p, key, n, 0); save(); render(); } }); })(n);
@@ -324,12 +324,12 @@ input { font-family: inherit; }
   var ddaSel = 1;
   function askCheckoutDouble(pi, score, darts) {
     var p = board.players[pi];
-    if (!board.dq || board.players.length !== 2 || !p) return;
+    if (!board.dq || board.players.length > 2 || !p) return;
     var sug = dblKey(score), btns = [], k;
     ddaSel = 1;
     for (k = 1; k <= 20; k++) btns.push(dblBtn(p, String(k), 'D' + k, sug));
     btns.push(dblBtn(p, '25', 'Bull', sug));
-    btns.push({ label: 'Überspringen', sec: true, fn: function () {} });
+    btns.push({ label: 'Überspringen', sec: true, fn: function () { render(); } });
     var pre = '';
     if (darts > 1) {
       pre = '<small class="lab">Darts aufs Doppel</small><div class="dda">';
@@ -367,7 +367,7 @@ input { font-family: inherit; }
       doubles: tm && tm.doubles ? true : undefined, members: tm && tm.doubles ? [tm.hp, tm.gp] : undefined,
       status: 'play', start: start, legsToWin: legs, doubleOut: dout, dq: dout && dqOn() ? true : undefined,
       mid: new Date().getTime().toString(36) + Math.random().toString(36).slice(2, 6), started: new Date().toISOString(),
-      players: [newPlayer(n1, starts ? starts[0] : start), newPlayer(n2, starts ? starts[1] : start)].concat((more || []).map(function (n) { return newPlayer(n, start); })),
+      players: [newPlayer(n1, starts ? starts[0] : start)].concat(n2 ? [newPlayer(n2, starts ? starts[1] : start)] : []).concat((more || []).map(function (n) { return newPlayer(n, start); })), // ohne n2: allein spielen
       handicap: starts && starts[0] !== starts[1] ? true : undefined,
       setsToWin: sets && !tm && !vl ? sets : undefined, set: sets && !tm && !vl ? 1 : undefined, setStarter: first, legInSet: 1,
       turn: first, legStarter: first, leg: 1, winner: null,
@@ -515,6 +515,7 @@ input { font-family: inherit; }
 
   function doUndo() {
     if (!undo.length) { toast('Nichts zum Rückgängigmachen'); return; }
+    if (board.status === 'done' && board.soloId) xhr('DELETE', '/api/results/' + board.soloId, null, function () {}); // Solo-Ergebnis wieder entfernen
     board = JSON.parse(undo.pop());
     typed = ''; msg = '';
     save(); render();
@@ -525,7 +526,7 @@ input { font-family: inherit; }
     var m = $('main');
     if (!loaded) { m.innerHTML = '<div class="done"><p>Lade …</p></div>'; return; }
     if (board.status === 'play') m.innerHTML = playHTML();
-    else if (board.status === 'done') m.innerHTML = doneHTML();
+    else if (board.status === 'done') { m.innerHTML = doneHTML(); setTimeout(trySaveSolo, 60); } // nach einer evtl. Doppel-Abfrage
     else m.innerHTML = setupHTML();
   }
 
@@ -559,9 +560,9 @@ input { font-family: inherit; }
     h += '<h2>' + (tm ? 'Oder freies Spiel' : 'Neues Spiel') + '</h2>';
     for (var si = 0; si < setup.np; si++) {
       h += '<div class="row"><label>Spieler ' + (si + 1) + '</label><input id="n' + (si + 1) + '" maxlength="24" autocomplete="off" placeholder="Name" value="' + esc(setup['n' + (si + 1)]) + '"' + (setup.active === si ? ' class="on"' : '') + '>' +
-        (si >= 2 && si === setup.np - 1 ? '<button data-a="rmpl" style="margin-left:.4rem;font-size:1.3rem;padding:.3rem .7rem;background:#10377f;border:.1rem solid #3f6fbf;border-radius:.4rem">✕</button>' : '') + '</div>';
+        (si >= 1 && si === setup.np - 1 ? '<button data-a="rmpl" style="margin-left:.4rem;font-size:1.3rem;padding:.3rem .7rem;background:#10377f;border:.1rem solid #3f6fbf;border-radius:.4rem">✕</button>' : '') + '</div>';
     }
-    if (setup.np < 4) h += '<div class="row"><label></label><button data-a="addpl" style="font-size:1rem;padding:.4rem .9rem;background:#10377f;border:.1rem solid #3f6fbf;border-radius:.4rem">+ Spieler hinzufügen (bis 4)</button></div>';
+    if (setup.np < 4) h += '<div class="row"><label></label><button data-a="addpl" style="font-size:1rem;padding:.4rem .9rem;background:#10377f;border:.1rem solid #3f6fbf;border-radius:.4rem">+ Spieler hinzufügen (bis 4)</button>' + (setup.np === 1 ? '<span style="margin-left:.8rem;color:#b7d3ff">Allein spielen – zählt als Training</span>' : '<span style="margin-left:.8rem;color:#b7d3ff;font-size:.9rem">✕ beim letzten Spieler = allein spielen</span>') + '</div>';
     if (names.length) {
       h += '<div class="chips">';
       for (var i = 0; i < names.length && i < 60; i++) h += '<button data-name="' + esc(names[i]) + '">' + esc(names[i]) + '</button>';
@@ -579,10 +580,10 @@ input { font-family: inherit; }
       '<button data-dout="1"' + (setup.dout ? ' class="on"' : '') + '>Ja</button>' +
       '<button data-dout="0"' + (!setup.dout ? ' class="on"' : '') + '>Nein</button></div></div>';
     var dqv = dqOn();
-    if (setup.dout && setup.np === 2) h += '<div class="row"><label>Doppelquote</label><div class="seg">' +
+    if (setup.dout && setup.np <= 2) h += '<div class="row"><label>Doppelquote</label><div class="seg">' +
       '<button data-dq="1"' + (dqv ? ' class="on"' : '') + '>Erfassen</button>' +
       '<button data-dq="0"' + (!dqv ? ' class="on"' : '') + '>Aus</button></div><span style="margin-left:.8rem;color:#b7d3ff;font-size:.9rem">fragt nach Darts aufs Doppel</span></div>';
-    if (setup.np > 2) setup.hc = false;
+    if (setup.np !== 2) setup.hc = false;
     else h += '<div class="row"><label>Handicap</label><div class="seg">' +
       '<button data-hc="0"' + (!setup.hc ? ' class="on"' : '') + '>Aus</button>' +
       '<button data-hc="1"' + (setup.hc ? ' class="on"' : '') + '>Unterschiedliche Startpunkte</button></div></div>';
@@ -592,9 +593,11 @@ input { font-family: inherit; }
         '<div class="row"><label></label><button class="big sec" style="margin:0;padding:.5rem;font-size:1rem;width:auto" data-a="hcsuggest">Vorschlag aus dem Average</button><span id="hcinfo" style="margin-left:.8rem;color:#b7d3ff">' + esc(hcInfo) + '</span></div>';
     }
     if (setup.first >= setup.np) setup.first = 0;
-    h += '<div class="row"><label>Beginnt</label><div class="seg">';
-    for (var fi = 0; fi < setup.np; fi++) h += '<button data-first="' + fi + '"' + (setup.first === fi ? ' class="on"' : '') + '>' + esc(setup['n' + (fi + 1)] || 'Spieler ' + (fi + 1)) + '</button>';
-    h += '</div></div>';
+    if (setup.np > 1) {
+      h += '<div class="row"><label>Beginnt</label><div class="seg">';
+      for (var fi = 0; fi < setup.np; fi++) h += '<button data-first="' + fi + '"' + (setup.first === fi ? ' class="on"' : '') + '>' + esc(setup['n' + (fi + 1)] || 'Spieler ' + (fi + 1)) + '</button>';
+      h += '</div></div>';
+    }
     h += '<div class="hint">' + esc(msg) + '</div>';
     h += '<button class="big" data-a="start">Spiel starten</button>';
     if (vliga && vliga.season) h += '<button class="big sec" data-a="vliga">Vereinsliga-Spiel (' + esc(vliga.season.name) + ')</button>';
@@ -663,6 +666,7 @@ input { font-family: inherit; }
   function doneHTML() {
     var w = board.players[board.winner], l = board.players[1 - board.winner];
     var tbl = '';
+    if (board.players.length === 1) return soloDoneHTML(w);
     var h = '<div class="done"><p>Spiel beendet</p><h1>' + esc(w.name) + ' gewinnt</h1>';
     if (board.players.length === 2) {
       h += board.setsToWin ? '<div class="res">' + (w.sets || 0) + ' : ' + (l.sets || 0) + '</div><p>Sets · insgesamt ' + (w.lt || 0) + ' : ' + (l.lt || 0) + ' Legs</p>' : '<div class="res">' + w.legs + ' : ' + l.legs + '</div>';
@@ -686,6 +690,41 @@ input { font-family: inherit; }
       '<button class="big sec" data-a="undo">↶ Letzten Wurf zurücknehmen</button>' +
       '<button class="big sec" data-a="free">Scheibe freigeben</button></div></div>';
     return wrapDone(h, tbl);
+  }
+
+  /* ---------- Allein spielen: Auswertung und Speicherung als Training „X-01 Solo“ ---------- */
+  function soloStats(p) {
+    var d = p.darts || 0, lg = p.lg || [], best = 0, k;
+    for (k = 0; k < lg.length; k++) if (!best || lg[k] < best) best = lg[k];
+    return { avg: d ? Math.round(p.sum / d * 300) / 100 : 0, darts: d, best: best || p.bl || 0, f9: p.f9n ? Math.round(p.f9s / p.f9n * 10) / 10 : 0 };
+  }
+  function soloDoneHTML(p) {
+    var S = soloStats(p), f = function (v) { return (Math.round(v * 10) / 10).toFixed(1).replace('.', ','); };
+    var h = '<div class="done"><p>Allein gespielt · ' + board.start + (board.doubleOut ? ' Double Out' : ' Single Out') + '</p><h1>' + esc(p.name) + '</h1>' +
+      '<div class="res">Ø ' + f(S.avg) + '</div>' +
+      '<p>' + (p.lt || p.legs) + ' Legs · ' + S.darts + ' Darts' + (S.best ? ' · bestes Leg ' + S.best + ' Darts' : '') + (S.f9 ? ' · First 9 Ø ' + f(S.f9) : '') + '</p>' +
+      '<p>' + (p.c180 ? p.c180 + '× 180 · ' : '') + (p.hf ? 'High Finish ' + p.hf + ' · ' : '') + (board.soloId ? '✓ in der Bestenliste gespeichert (X-01 Solo)' : 'wird gespeichert …') + '</p>';
+    var tbl = sbTable([p]);
+    h += '<div class="btns"><button class="big" data-a="rematch">Nochmal spielen</button>' +
+      '<button class="big sec" data-a="new">Neues Spiel</button>' +
+      '<button class="big sec" data-a="undo">↶ Letzten Wurf zurücknehmen</button>' +
+      '<button class="big sec" data-a="free">Scheibe freigeben</button></div></div>';
+    return wrapDone(h, tbl);
+  }
+  var soloSaving = false;
+  function trySaveSolo() {
+    if (!board || board.status !== 'done' || !board.players || board.players.length !== 1 || board.tmatch || board.soloId || soloSaving) return;
+    if ($('dlg') && $('dlg').style.display === 'block') return; // erst nach der Doppel-Abfrage speichern
+    var p = board.players[0], S = soloStats(p);
+    if (!S.darts) return;
+    soloSaving = true;
+    var det = (p.lt || p.legs) + ' Legs · ' + S.darts + ' Darts' + (S.best ? ' · bestes Leg ' + S.best : '') + (p.c180 ? ' · 180er ' + p.c180 : '') + (p.hf ? ' · HF ' + p.hf : '') + (p.dd ? ' · Checkout ' + (p.dco || 0) + '/' + p.dd : '');
+    var rec = { name: p.name, game: 'x01solo', variant: board.start + (board.doubleOut ? ' DO' : ' SO') + ' · ' + (p.lt || p.legs) + ' Legs', score: S.avg, detail: det };
+    xhr('POST', '/api/results', [rec], function (err, d) {
+      soloSaving = false;
+      if (!err && d && d.ids && d.ids[0]) { board.soloId = d.ids[0]; save(); } else toast('Ergebnis konnte nicht gespeichert werden');
+      render();
+    });
   }
 
   // Tabelle links, Knöpfe rechts – so passt alles ohne Scrollen auf das Tablet
@@ -754,13 +793,13 @@ input { font-family: inherit; }
       var nl = [], seen = {};
       for (var ni = 1; ni <= setup.np; ni++) {
         var nm = (setup['n' + ni] || '').replace(/^\s+|\s+$/g, '');
-        if (!nm) { msg = setup.np === 2 ? 'Bitte beide Namen eingeben' : 'Bitte alle ' + setup.np + ' Namen eingeben'; render(); return; }
+        if (!nm) { msg = setup.np === 1 ? 'Bitte einen Namen eingeben' : setup.np === 2 ? 'Bitte beide Namen eingeben' : 'Bitte alle ' + setup.np + ' Namen eingeben'; render(); return; }
         if (seen[nm.toLowerCase()]) { msg = 'Die Namen müssen verschieden sein'; render(); return; }
         seen[nm.toLowerCase()] = 1; nl.push(nm);
       }
       startMatch(nl[0], nl[1], setup.start, setup.legs, setup.dout, setup.first, null, setup.hc ? [setup.s1, setup.s2] : null, null, nl.slice(2), setup.sets);
     } else if (a === 'addpl') { readNames(); if (setup.np < 4) { setup.np++; setup.active = setup.np - 1; } render();
-    } else if (a === 'rmpl') { readNames(); if (setup.np > 2) { setup['n' + setup.np] = ''; setup.np--; } render();
+    } else if (a === 'rmpl') { readNames(); if (setup.np > 1) { setup['n' + setup.np] = ''; setup.np--; } render();
     } else if (a === 'rest') submitRest();
     else if (a === 'undo') doUndo();
     else if (a === 'menu') {
