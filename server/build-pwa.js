@@ -51,6 +51,8 @@ self.addEventListener('fetch', function (e) {
 });
 `);
 fs.writeFileSync(path.join(out, '.nojekyll'), '');
+// Liveticker (eigene Seite, eigener Link): ../ticker → <out>/ticker
+{ const td = path.join(__dirname, '..', 'ticker'); if (fs.existsSync(td)) { fs.mkdirSync(path.join(out, 'ticker'), { recursive: true }); fs.readdirSync(td).forEach(function (f) { fs.copyFileSync(path.join(td, f), path.join(out, 'ticker', f)); }); } }
 console.log('Web-App gebaut in ' + out + ' (Version ' + ver + ')');
 
 // ---------- Inhalte für die Android-Apps (Offline-/Demo-Modus) ----------

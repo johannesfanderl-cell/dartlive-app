@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liveticker · TV Riedenburg Dart</title>
+<meta name="description" content="Live-Ergebnisse vom Dart-Ligaspieltag des TV Riedenburg">
+<meta property="og:title" content="Liveticker · TV Riedenburg Dart">
+<meta property="og:description" content="Live-Ergebnisse vom Ligaspieltag – Einzel, Doppel und Ticker">
+<meta name="theme-color" content="#071d47">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style id="css">
+:root{color-scheme:dark;--bg:#071d47;--pan:#0b2d6b;--pan2:#10377f;--line:#2b55a3;--ink:#fff;--dim:#b7d3ff;--acc:#ffd34d;--gold:#c9a227;--win:#ffd34d;--red:#8e2b3b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num,.sc{font-family:"Barlow Condensed",Barlow,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:8px 14px;background:var(--pan2);border:1px solid var(--line);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{font-size:16px;background:#fff;color:#071d47;border:0;border-radius:8px;padding:9px 10px;width:100%}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Kopf mit Spielstand */
+.top{background:linear-gradient(180deg,#0b2d6b,#071d47);border-bottom:3px solid #fff;padding:18px 0 22px}
+.meta{color:var(--dim);font-size:15px;text-align:center;margin:0}
+.meta b{color:#fff}
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;margin-top:12px}
+.team{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:clamp(22px,5vw,36px);line-height:1.05;text-align:center;overflow-wrap:anywhere}
+.sc{font-weight:800;font-size:clamp(64px,17vw,120px);line-height:1;letter-spacing:.02em;white-space:nowrap}
+.sc i{font-style:normal;color:var(--dim);padding:0 .12em}
+.state{display:inline-block;margin-top:10px;padding:3px 12px;border-radius:20px;font-weight:700;font-size:14px;background:var(--pan2);border:1px solid var(--line)}
+.state.live{background:#c62f3f;border-color:#c62f3f}.state.end{background:var(--gold);color:#071d47;border-color:var(--gold)}
+.sub{text-align:center;color:var(--dim);font-size:14px;margin-top:6px}
+.sample{text-align:center;color:var(--acc);font-size:13px;margin-top:6px}
+</style>
+</head>
+<body>
+<div id="app"><div class="top"><div class="wrap"><p class="meta">Liveticker wird geladen …</p></div></div></div>
+
+<script type="application/json" id="data">{"sample": true, "league": "4. Bezirksliga 3", "round": "9. Spieltag", "date": "2027-01-16", "time": "19:00", "venue": "Gasthaus zur Schmiede, Untereggersberg", "home": "TV Riedenburg", "guest": "DC Musterstadt", "ft": 3, "hp": ["Spieler A", "Spieler B", "Spieler C", "Spieler D", "Spieler E", "Spieler F"], "gp": ["Keller", "Wagner", "Huber", "Brandl", "Lang", "Seidl"], "games": [{"n": 1, "t": "E", "hs": 1, "gs": 1, "h": "Spieler A", "g": "Keller", "lh": 3, "lg": 1, "st": "done"}, {"n": 2, "t": "E", "hs": 2, "gs": 2, "h": "Spieler B", "g": "Wagner", "lh": 2, "lg": 3, "st": "done"}, {"n": 3, "t": "E", "hs": 3, "gs": 3, "h": "Spieler C", "g": "Huber", "lh": 3, "lg": 0, "st": "done"}, {"n": 4, "t": "E", "hs": 4, "gs": 4, "h": "Spieler D", "g": "Brandl", "lh": 1, "lg": 1, "st": "live"}, {"n": 5, "t": "E", "hs": 5, "gs": 5, "h": "Spieler E", "g": "Lang", "lh": 0, "lg": 0, "st": ""}, {"n": 6, "t": "E", "hs": 6, "gs": 6, "h": "Spieler F", "g": "Seidl", "lh": 0, "lg": 0, "st": ""}, {"n": 7, "t": "D", "h": "", "g": "", "lh": 0, "lg": 0, "st": ""}, {"n": 8, "t": "D", "h": "", "g": "", "lh": 0, "lg": 0, "st": ""}, {"n": 9, "t": "D", "h": "", "g": "", "lh": 0, "lg": 0, "st": ""}, {"n": 10, "t": "E", "hs": 1, "gs": 2, "h": "Spieler A", "g": "Wagner", "lh": 0, "lg": 0, "st": ""}, {"n": 11, "t": "E", "hs": 2, "gs": 1, "h": "Spieler B", "g": "Keller", "lh": 0, "lg": 0, "st": ""}, {"n": 12, "t": "E", "hs": 3, "gs": 4, "h": "Spieler C", "g": "Brandl", "lh": 0, "lg": 0, "st": ""}, {"n": 13, "t": "E", "hs": 4, "gs": 3, "h": "Spieler D", "g": "Huber", "lh": 0, "lg": 0, "st": ""}, {"n": 14, "t": "E", "hs": 5, "gs": 6, "h": "Spieler E", "g": "Seidl", "lh": 0, "lg": 0, "st": ""}, {"n": 15, "t": "E", "hs": 6, "gs": 5, "h": "Spieler F", "g": "Lang", "lh": 0, "lg": 0, "st": ""}], "feed": [{"ts": 1800000600000, "k": "live", "txt": "Spiel 4 läuft: Spieler D gegen Brandl"}, {"ts": 1800000500000, "k": "done", "txt": "Spiel 3: Spieler C gewinnt 3:0 gegen Huber – Stand 2:1"}, {"ts": 1800000300000, "k": "msg", "txt": "180 von Spieler B im 2. Leg!"}, {"ts": 1800000200000, "k": "done", "txt": "Spiel 2: Wagner gewinnt 3:2 gegen Spieler B – Stand 1:1"}, {"ts": 1800000100000, "k": "done", "txt": "Spiel 1: Spieler A gewinnt 3:1 gegen Keller – Stand 1:0"}, {"ts": 1800000000000, "k": "msg", "txt": "Gameon! Der Spieltag beginnt."}], "hist": [], "upd": 1800000600000}</script>
+
+<script src="config.js"></script>
+<script type="module" id="app-js">
+{
+/* Liveticker: der Spielstand liegt in der Firebase Realtime Database unter /ticker/state.
+   Alle Zuschauer hören live mit (onValue); eintragen darf nur, wer sich anmeldet (Sicherheitsregeln). */
+const CFG = window.TICKER_CONFIG || null;
+const S = JSON.parse(document.getElementById('data').textContent); // Beispiel, bis Firebase eingerichtet ist
+let fb = null, user = null, online = false;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const LS = { get(k, d) { try { const v = localStorage.getItem('lt-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+             set(k, v) { try { localStorage.setItem('lt-' + k, JSON.stringify(v)); } catch (e) {} } };
+const PAIRS1 = [[1,1],[2,2],[3,3],[4,4],[5,5],[6,6]], PAIRS2 = [[1,2],[2,1],[3,4],[4,3],[5,6],[6,5]];
+let edit = LS.get('edit', false), open = LS.get('open', 0), msg = '', view = LS.get('view', 'sp');
+
+function score() {
+  let h = 0, g = 0, lh = 0, lg = 0;
+  for (const m of S.games) { lh += m.lh; lg += m.lg; if (m.st === 'done') { if (m.lh > m.lg) h++; else g++; } }
+  return { h, g, lh, lg };
+}
+function status() {
+  const s = score(), n = S.games.length, done = S.games.filter(m => m.st === 'done').length;
+  if (done === n) return { k: 'end', t: 'Endstand' };
+  if (S.games.some(m => m.st === 'live' || m.st === 'done')) return { k: 'live', t: 'Live · Spiel ' + (done + 1) + ' von ' + n };
+  return { k: '', t: 'Vorschau' };
+}
+function fmtDate(d) { if (!d) return ''; const p = d.split('-'); return p.length === 3 ? (+p[2]) + '.' + (+p[1]) + '.' + p[0] : d; }
+function fmtTime(ts) { const d = new Date(ts); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+function gname(m, side) { const v = side === 'h' ? m.h : m.g; return v || (m.t === 'D' ? 'Doppel offen' : '–'); }
+
+/* ---------- Ansicht ---------- */
+function render() {
+  const s = score(), st = status();
+  let h = '<div class="top"><div class="wrap">' +
+    '<p class="meta">' + [S.league && '<b>' + esc(S.league) + '</b>', S.round && esc(S.round), (S.date || S.time) && esc(fmtDate(S.date) + (S.time ? ' · ' + S.time + ' Uhr' : '')), S.venue && esc(S.venue)].filter(Boolean).join(' · ') + '</p>' +
+    '<div class="score"><div class="team">' + esc(S.home || 'Heim') + '</div><div class="sc">' + s.h + '<i>:</i>' + s.g + '</div><div class="team">' + esc(S.guest || 'Gast') + '</div></div>' +
+    '<div style="text-align:center"><span class="state ' + st.k + '">' + esc(st.t) + '</span></div>' +
+    '<p class="sub">Legs ' + s.lh + ' : ' + s.lg + (S.upd ? ' · aktualisiert ' + fmtTime(S.upd) + ' Uhr' : '') + '</p>' +
+    (S.sample ? '<p class="sample">' + (fb ? 'Beispiel-Spieltag – mit „Neuer Spieltag“ durch eure Daten ersetzen' : 'Vorschau mit Beispieldaten – der Ticker wird gerade eingerichtet') + '</p>' : '') +
+    (fb && !online ? '<p class="sample">Keine Verbindung – der Stand erscheint automatisch, sobald wieder Internet da ist.</p>' : '') +
+    '</div></div>';
+  h += '<nav class="tabs wrap"><button data-v="sp" class="' + (view === 'sp' ? 'on' : '') + '">Spiele</button><button data-v="tk" class="' + (view === 'tk' ? 'on' : '') + '">Ticker</button>' +
+    (S.hist && S.hist.length ? '<button data-v="hi" class="' + (view === 'hi' ? 'on' : '') + '">Frühere Spieltage</button>' : '') + '</nav>';
+  h += '<main class="wrap">';
+  if (view === 'tk') h += feedHTML(); else if (view === 'hi') h += histHTML(); else h += gamesHTML();
+  h += '</main>';
+  h += '<footer class="wrap">' + (edit ? (user ? editBar() : loginHTML()) : '<button data-a="edit" class="ghost">✎ Ergebnisse eintragen</button>') +
+    '<button data-a="copy" class="ghost">Stand kopieren (für WhatsApp)</button><span id="note" class="note">' + esc(msg) + '</span></footer>';
+  $('app').innerHTML = h;
+}
+function block(title, a, b) {
+  let h = '<h2>' + title + '</h2><div class="list">';
+  for (const m of S.games.slice(a, b)) {
+    const w = m.st === 'done' ? (m.lh > m.lg ? 'h' : 'g') : '';
+    h += '<div class="gm ' + (m.st || 'open') + (edit && open === m.n ? ' sel' : '') + '"' + (edit ? ' data-g="' + m.n + '" role="button" tabindex="0"' : '') + '>' +
+      '<span class="no">' + m.n + '</span>' +
+      '<span class="p ph' + (w === 'h' ? ' w' : '') + '">' + esc(gname(m, 'h')) + '</span>' +
+      '<span class="lg num">' + (m.st ? m.lh + '<i>:</i>' + m.lg : '<i>–:–</i>') + '</span>' +
+      '<span class="p pg' + (w === 'g' ? ' w' : '') + '">' + esc(gname(m, 'g')) + '</span>' +
+      '<span class="tag">' + (m.st === 'live' ? 'läuft' : m.st === 'done' ? '' : '') + '</span></div>';
+    if (edit && open === m.n) h += editorHTML(m);
+  }
+  return h + '</div>';
+}
+function gamesHTML() {
+  return block('Einzel 1–6', 0, 6) + block('Doppel', 6, 9) + block('Einzel 10–15', 9, 15) +
+    '<p class="hint">Gespielt wird First to ' + S.ft + ' (Best of ' + (S.ft * 2 - 1) + '). Jedes gewonnene Spiel zählt einen Punkt.</p>';
+}
+function feedHTML() {
+  let h = '<h2>Ticker</h2>';
+  if (edit) h += '<form id="msgf" class="row"><input id="msgi" maxlength="160" placeholder="Meldung schreiben, z. B. 180 im ersten Leg!"><button class="pri">Senden</button></form>';
+  if (!S.feed.length) return h + '<p class="hint">Noch keine Meldungen.</p>';
+  h += '<ol class="feed">';
+  S.feed.forEach((f, i) => { h += '<li class="' + f.k + '"><time>' + fmtTime(f.ts) + '</time><span>' + esc(f.txt) + '</span>' + (edit ? '<button class="x" data-del="' + i + '" aria-label="Meldung löschen">✕</button>' : '') + '</li>'; });
+  return h + '</ol>';
+}
+function histHTML() {
+  let h = '<h2>Frühere Spieltage</h2><div class="list">';
+  for (const x of S.hist) h += '<div class="gm done"><span class="no"></span><span class="p ph' + (x.sh > x.sg ? ' w' : '') + '">' + esc(x.home) + '</span><span class="lg num">' + x.sh + '<i>:</i>' + x.sg + '</span><span class="p pg' + (x.sg > x.sh ? ' w' : '') + '">' + esc(x.guest) + '</span><span class="tag">' + esc(fmtDate(x.date)) + '</span></div>';
+  return h + '</div>';
+}
+
+/* ---------- Eintragen (nur für den Ersteller möglich) ---------- */
+function loginHTML() {
+  return '<form id="logf" class="setup"><h2>Anmelden zum Eintragen</h2><label>E-Mail<input id="le" type="email" autocomplete="username"></label><label>Passwort<input id="lp" type="password" autocomplete="current-password"></label>' +
+    '<div class="row"><button class="pri">Anmelden</button><button type="button" data-a="noedit">Abbrechen</button></div><p class="hint">Nur für den Ticker-Verantwortlichen. Zuschauer brauchen keine Anmeldung.</p></form>';
+}
+function editBar() {
+  return '<div class="eb"><span class="eh">Eingabe aktiv</span>' +
+    '<button data-a="undo" ' + (LS.get('undo', []).length ? '' : 'disabled') + '>↶ Rückgängig</button>' +
+    '<button data-a="setup">Spieltag / Spieler</button><button data-a="new">Neuer Spieltag</button>' +
+    '<button data-a="noedit" class="ghost">Fertig</button><button data-a="logout" class="ghost">Abmelden</button></div>' + (open === -1 ? setupHTML() : '') + (open === -2 ? newHTML() : '');
+}
+function editorHTML(m) {
+  let h = '<div class="ed">';
+  if (m.t === 'D') {
+    h += '<div class="dp"><label>Doppel ' + esc(S.home) + '</label>' + pick('dh1', S.hp, m.hp ? m.hp[0] : '') + pick('dh2', S.hp, m.hp ? m.hp[1] : '') +
+      '<label>Doppel ' + esc(S.guest) + '</label>' + pick('dg1', S.gp, m.gp ? m.gp[0] : '') + pick('dg2', S.gp, m.gp ? m.gp[1] : '') + '<button data-a="dbl">Doppel übernehmen</button></div>';
+  }
+  h += '<div class="legs"><div><b>' + esc(gname(m, 'h')) + '</b><div class="pm"><button data-l="h-">−</button><span class="num">' + m.lh + '</span><button data-l="h+" class="pri" aria-label="Leg für Heim">+1</button></div></div>' +
+    '<div><b>' + esc(gname(m, 'g')) + '</b><div class="pm"><button data-l="g-">−</button><span class="num">' + m.lg + '</span><button data-l="g+" class="pri" aria-label="Leg für Gast">+1</button></div></div></div>' +
+    '<div class="row">' + (m.st === '' ? '<button data-a="start">Spiel beginnt</button>' : '') + (m.st !== '' ? '<button data-a="reset">Spiel zurücksetzen</button>' : '') +
+    '<button data-a="close" class="ghost">Schließen</button></div>' +
+    (m.t === 'E' ? '<p class="hint">Auswechslung: Namen hier ändern – gilt nur für dieses Spiel.</p><div class="row"><input id="eh" value="' + esc(m.h) + '" aria-label="Heimspieler"><input id="eg" value="' + esc(m.g) + '" aria-label="Gastspieler"><button data-a="names">Namen ändern</button></div>' : '');
+  return h + '</div>';
+}
+function pick(id, list, val) { return '<select id="' + id + '"><option value="">– wählen –</option>' + list.map(n => '<option' + (n === val ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>'; }
+function setupHTML() {
+  const f = (id, l, v, t) => '<label>' + l + '<input id="' + id + '" type="' + (t || 'text') + '" value="' + esc(v) + '"></label>';
+  let h = '<form id="setf" class="setup"><h2>Spieltag</h2>' + f('s_league', 'Liga', S.league) + f('s_round', 'Spieltag', S.round) + f('s_date', 'Datum', S.date, 'date') + f('s_time', 'Uhrzeit', S.time, 'time') + f('s_venue', 'Ort', S.venue) +
+    f('s_home', 'Heim', S.home) + f('s_guest', 'Gast', S.guest) + '<label>Modus<select id="s_ft">' + [2, 3, 4].map(x => '<option value="' + x + '"' + (S.ft === x ? ' selected' : '') + '>First to ' + x + ' (Best of ' + (x * 2 - 1) + ')</option>').join('') + '</select></label>' +
+    '<div class="two"><div><h2>Spieler Heim</h2>';
+  for (let i = 0; i < 6; i++) h += f('s_hp' + i, 'A' + (i + 1), S.hp[i] || '');
+  h += '</div><div><h2>Spieler Gast</h2>';
+  for (let i = 0; i < 6; i++) h += f('s_gp' + i, 'B' + (i + 1), S.gp[i] || '');
+  return h + '</div></div><p class="hint">Die Einzel werden wie in der Liga gepaart: 1–6 A1–B1 … A6–B6, 10–15 A1–B2, A2–B1, A3–B4, A4–B3, A5–B6, A6–B5. Schon gespielte Spiele behalten ihre Namen.</p><div class="row"><button class="pri">Speichern</button><button type="button" data-a="close">Abbrechen</button></div></form>';
+}
+function newHTML() {
+  return '<div class="setup"><h2>Neuen Spieltag anlegen?</h2><p>Der aktuelle Spieltag wird mit Endstand unter „Frühere Spieltage“ abgelegt' + (S.sample ? ' (der Beispiel-Spieltag wird gelöscht)' : '') + '. Teams und Spieler bleiben stehen und können danach geändert werden.</p><div class="row"><button data-a="newok" class="pri">Ja, neuer Spieltag</button><button data-a="close">Abbrechen</button></div></div>';
+}
+
+/* ---------- Änderungen speichern (Firebase) ---------- */
+function feed(k, txt) { S.feed.unshift({ ts: Date.now(), k, txt }); if (S.feed.length > 120) S.feed.length = 120; }
+let before = null, timer = null;
+function change(fn) {
+  if (!fb || !user) { note('Bitte zuerst anmelden.'); return; }
+  if (!before) before = JSON.stringify(S);
+  fn(); S.upd = Date.now(); render();
+  clearTimeout(timer); timer = setTimeout(send, 400); // mehrere schnelle Tipps zusammenfassen
+}
+async function send() {
+  const u = LS.get('undo', []); if (before) { u.push(before); if (u.length > 40) u.shift(); LS.set('undo', u); }
+  before = null;
+  try { note('wird gesendet …'); await fb.set(fb.ref(fb.db, 'ticker/state'), JSON.parse(JSON.stringify(S))); note(''); }
+  catch (e) { note(/PERMISSION_DENIED/i.test(String(e && (e.code || e.message))) ? 'Keine Berechtigung – bitte mit dem Ticker-Konto anmelden.' : 'Senden hat nicht geklappt – Internet prüfen.'); }
+}
+function note(t) { msg = t; const n = $('note'); if (n) n.textContent = t; }
+function setState(o) { Object.keys(S).forEach(k => delete S[k]); Object.assign(S, o); ['feed', 'hist', 'games'].forEach(k => { if (!Array.isArray(S[k])) S[k] = S[k] ? Object.values(S[k]) : []; }); ['hp', 'gp'].forEach(k => { if (!Array.isArray(S[k])) S[k] = ['', '', '', '', '', '']; while (S[k].length < 6) S[k].push(''); }); }
+
+function gm(n) { return S.games.find(x => x.n === n); }
+function legChange(m, side, d) {
+  if (m.st === 'done' && d > 0) return;
+  const k = side === 'h' ? 'lh' : 'lg';
+  m[k] = Math.max(0, Math.min(S.ft, m[k] + d));
+  if (m.st === '') { m.st = 'live'; feed('live', 'Spiel ' + m.n + ' läuft: ' + gname(m, 'h') + ' gegen ' + gname(m, 'g')); }
+  if (m.lh >= S.ft || m.lg >= S.ft) {
+    if (m.st !== 'done') {
+      m.st = 'done';
+      const s = score(), hw = m.lh > m.lg;
+      feed('done', 'Spiel ' + m.n + ': ' + (hw ? gname(m, 'h') : gname(m, 'g')) + ' gewinnt ' + Math.max(m.lh, m.lg) + ':' + Math.min(m.lh, m.lg) + ' gegen ' + (hw ? gname(m, 'g') : gname(m, 'h')) + ' – Stand ' + s.h + ':' + s.g);
+      if (S.games.every(x => x.st === 'done')) feed('end', 'Endstand: ' + S.home + ' ' + s.h + ':' + s.g + ' ' + S.guest);
+      const nx = S.games.find(x => x.st === '');
+      open = nx ? nx.n : 0; LS.set('open', open);
+    }
+  } else if (m.st === 'done') m.st = 'live';
+}
+function applySetup() {
+  const v = id => $(id).value.trim().slice(0, 60);
+  S.league = v('s_league'); S.round = v('s_round'); S.date = $('s_date').value; S.time = $('s_time').value; S.venue = v('s_venue');
+  S.home = v('s_home') || 'Heim'; S.guest = v('s_guest') || 'Gast'; S.ft = +$('s_ft').value || 3;
+  for (let i = 0; i < 6; i++) { S.hp[i] = v('s_hp' + i).slice(0, 24); S.gp[i] = v('s_gp' + i).slice(0, 24); }
+  S.games.forEach(m => { if (m.t === 'E' && m.st === '') { m.h = S.hp[m.hs - 1] || ''; m.g = S.gp[m.gs - 1] || ''; } });
+}
+function newDay() {
+  const s = score();
+  if (!S.sample && S.games.some(m => m.st)) { S.hist = S.hist || []; S.hist.unshift({ date: S.date, league: S.league, home: S.home, guest: S.guest, sh: s.h, sg: s.g }); }
+  if (S.sample) { S.hist = []; S.hp = ['', '', '', '', '', '']; S.gp = ['', '', '', '', '', '']; S.guest = ''; S.league = ''; S.round = ''; S.date = ''; }
+  delete S.sample;
+  S.feed = [];
+  S.games = [];
+  PAIRS1.forEach((p, i) => S.games.push({ n: i + 1, t: 'E', hs: p[0], gs: p[1], h: S.hp[p[0] - 1], g: S.gp[p[1] - 1], lh: 0, lg: 0, st: '' }));
+  for (let d = 0; d < 3; d++) S.games.push({ n: 7 + d, t: 'D', h: '', g: '', lh: 0, lg: 0, st: '' });
+  PAIRS2.forEach((p, i) => S.games.push({ n: 10 + i, t: 'E', hs: p[0], gs: p[1], h: S.hp[p[0] - 1], g: S.gp[p[1] - 1], lh: 0, lg: 0, st: '' }));
+}
+function copyText() {
+  const s = score(), st = status();
+  let t = S.home + ' ' + s.h + ':' + s.g + ' ' + S.guest + ' (' + st.t + ')' + (S.league ? '\n' + S.league + (S.round ? ' · ' + S.round : '') : '') + '\n';
+  S.games.forEach(m => { if (m.st) t += '\n' + m.n + '. ' + gname(m, 'h') + ' ' + m.lh + ':' + m.lg + ' ' + gname(m, 'g') + (m.st === 'live' ? ' (läuft)' : ''); });
+  return t;
+}
+
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button,[data-g]'); if (!t) return;
+  const a = t.dataset.a;
+  if (t.dataset.v) { view = t.dataset.v; LS.set('view', view); render(); return; }
+  if (t.dataset.g && !t.matches('button')) { const n = +t.dataset.g; open = open === n ? 0 : n; LS.set('open', open); render(); return; }
+  if (t.dataset.l) { const m = gm(open); if (m) change(() => legChange(m, t.dataset.l[0], t.dataset.l[1] === '+' ? 1 : -1)); return; }
+  if (t.dataset.del) { const i = +t.dataset.del; change(() => S.feed.splice(i, 1)); return; }
+  if (a === 'edit') { if (!fb) { note('Der Ticker ist noch nicht mit Firebase verbunden.'); return; } edit = true; LS.set('edit', true); render(); const lf = $('logf'); if (lf) lf.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  else if (a === 'noedit') { edit = false; LS.set('edit', false); render(); }
+  else if (a === 'logout') { try { await fb.signOut(fb.auth); } catch (err) {} edit = false; LS.set('edit', false); render(); }
+  else if (a === 'close') { open = 0; LS.set('open', 0); render(); }
+  else if (a === 'setup') { open = open === -1 ? 0 : -1; LS.set('open', open); render(); }
+  else if (a === 'new') { open = open === -2 ? 0 : -2; LS.set('open', open); render(); }
+  else if (a === 'newok') { open = -1; LS.set('open', -1); change(newDay); }
+  else if (a === 'start') { const m = gm(open); change(() => { m.st = 'live'; feed('live', 'Spiel ' + m.n + ' läuft: ' + gname(m, 'h') + ' gegen ' + gname(m, 'g')); }); }
+  else if (a === 'reset') { const m = gm(open); change(() => { m.lh = 0; m.lg = 0; m.st = ''; }); }
+  else if (a === 'names') { const m = gm(open); const h = $('eh').value.trim().slice(0, 24), g = $('eg').value.trim().slice(0, 24); change(() => { if (h) m.h = h; if (g) m.g = g; }); }
+  else if (a === 'dbl') {
+    const m = gm(open), h1 = $('dh1').value, h2 = $('dh2').value, g1 = $('dg1').value, g2 = $('dg2').value;
+    if (!h1 || !h2 || !g1 || !g2 || h1 === h2 || g1 === g2) { note('Bitte pro Team zwei verschiedene Spieler wählen.'); return; }
+    change(() => { m.hp = [h1, h2]; m.gp = [g1, g2]; m.h = h1 + ' / ' + h2; m.g = g1 + ' / ' + g2; });
+  }
+  else if (a === 'undo') {
+    const u = LS.get('undo', []); if (!u.length || !fb) return;
+    const prev = JSON.parse(u.pop()); LS.set('undo', u);
+    setState(prev); S.upd = Date.now(); render();
+    try { await fb.set(fb.ref(fb.db, 'ticker/state'), JSON.parse(JSON.stringify(S))); note('zurückgenommen'); } catch (err) { note('Rückgängig hat nicht geklappt.'); }
+  }
+  else if (a === 'copy') {
+    try { await navigator.clipboard.writeText(copyText()); note('Stand kopiert – in WhatsApp einfügen.'); } catch (err) { note('Kopieren wurde vom Browser blockiert.'); }
+  }
+});
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.g) { e.preventDefault(); e.target.click(); } });
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'msgf') { const v = $('msgi').value.trim().slice(0, 160); if (v) change(() => feed('msg', v)); }
+  if (e.target.id === 'setf') { open = 0; LS.set('open', 0); change(applySetup); }
+  if (e.target.id === 'logf') {
+    const em = $('le').value.trim(), pw = $('lp').value;
+    if (!em || !pw) { note('Bitte E-Mail und Passwort eingeben.'); return; }
+    note('Anmeldung läuft …');
+    fb.signInWithEmailAndPassword(fb.auth, em, pw).then(() => note('Angemeldet.')).catch(() => note('Anmeldung fehlgeschlagen – E-Mail oder Passwort falsch.'));
+  }
+});
+
+/* ---------- Start: Firebase laden und live mithören ---------- */
+function typing() { const a = document.activeElement; return a && /INPUT|TEXTAREA|SELECT/.test(a.tagName); }
+let pending = false;
+document.addEventListener('focusout', () => setTimeout(() => { if (pending && !typing()) { pending = false; render(); } }, 50));
+render();
+if (CFG && CFG.apiKey) (async () => {
+  try {
+    const B = CFG.sdk || 'https://www.gstatic.com/firebasejs/10.12.2/';
+    const [A, D, U] = await Promise.all([import(B + 'firebase-app.js'), import(B + 'firebase-database.js'), import(B + 'firebase-auth.js')]);
+    const app = A.initializeApp(CFG), db = D.getDatabase(app), auth = U.getAuth(app);
+    fb = { db, auth, ref: D.ref, set: D.set, signInWithEmailAndPassword: U.signInWithEmailAndPassword, signOut: U.signOut };
+    U.onAuthStateChanged(auth, u => { user = u; render(); });
+    D.onValue(D.ref(db, '.info/connected'), s => { online = !!s.val(); render(); });
+    D.onValue(D.ref(db, 'ticker/state'), s => { const v = s.val(); if (v) setState(v); if (typing()) pending = true; else render(); });
+  } catch (e) { note('Der Liveticker konnte nicht verbunden werden.'); }
+})();
+}
+</script>
+<style id="css2">
+.tabs{display:flex;gap:8px;padding-top:16px;padding-bottom:4px}
+.tabs button{flex:1;background:transparent}.tabs button.on{background:#fff;color:#071d47;border-color:#fff}
+main{padding-bottom:10px}
+h2{font-size:22px;letter-spacing:.02em;margin:22px 0 8px;color:var(--dim);font-weight:700}
+.list{display:grid;gap:6px}
+.gm{display:grid;grid-template-columns:2.2em minmax(0,1fr) 4.6em minmax(0,1fr) 3.6em;align-items:center;gap:8px;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:54px}
+.gm[data-g]{cursor:pointer}.gm.sel{border-color:#fff;box-shadow:0 0 0 2px #fff inset}
+.gm .no{color:var(--dim);font-weight:600}
+.gm .p{font-weight:600;overflow-wrap:anywhere;line-height:1.2}.gm .ph{text-align:right}
+.gm .p.w{color:var(--win)}
+.gm .lg{font-size:26px;font-weight:800;text-align:center;white-space:nowrap}.gm .lg i{font-style:normal;color:var(--dim);padding:0 .1em}
+.gm.open .lg i{font-size:18px}
+.gm .tag{font-size:13px;color:var(--dim);text-align:right}
+.gm.live{background:#c62f3f;border-color:#e2586a}.gm.live .tag{color:#fff;font-weight:700}
+.gm.done{background:var(--pan2)}
+.hint{color:var(--dim);font-size:14px}
+.feed{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.feed li{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto;gap:10px;align-items:start;background:var(--pan);border-left:4px solid var(--line);border-radius:8px;padding:10px 12px}
+.feed li.done{border-left-color:var(--gold)}.feed li.live{border-left-color:#e2586a}.feed li.end{border-left-color:#fff;background:var(--pan2);font-weight:700}
+.feed time{color:var(--dim);font-variant-numeric:tabular-nums}
+.x{min-height:32px;padding:2px 10px;background:transparent}
+footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:18px;padding-bottom:40px;border-top:1px solid var(--line);margin-top:18px}
+.ghost{background:transparent}
+.pri{background:#fff;color:#071d47;border-color:#fff}
+.note{color:var(--acc);font-size:14px}
+.eb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%}.eh{color:var(--acc);font-weight:700;margin-right:4px}
+.eb button[disabled]{opacity:.45}
+.ed{background:#0a2658;border:1px solid #fff;border-radius:12px;padding:12px;display:grid;gap:10px}
+.legs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.legs b{display:block;text-align:center;margin-bottom:6px;overflow-wrap:anywhere}
+.pm{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1.4fr);gap:6px;align-items:center}
+.pm .num{font-size:34px;font-weight:800;text-align:center}
+.pm button{min-height:56px;font-size:22px;font-weight:800}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row input{flex:1 1 140px;width:auto}
+.dp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}.dp label{grid-column:1/-1;color:var(--dim);font-size:14px}.dp button{grid-column:1/-1}
+.setup{width:100%;background:#0a2658;border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:8px;display:grid;gap:8px}
+.setup label{display:grid;gap:3px;color:var(--dim);font-size:14px}
+.setup h2{margin:6px 0 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.two>div{display:grid;gap:8px}
+@media(max-width:560px){.gm{grid-template-columns:1.6em minmax(0,1fr) 3.8em minmax(0,1fr);padding:9px 8px;gap:6px}.gm .tag{display:none}.gm .lg{font-size:22px}.gm.live .no::after{content:"●";color:#fff;margin-left:2px}}
+</style>
+</body>
+</html>
